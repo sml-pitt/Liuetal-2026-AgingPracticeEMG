@@ -1,0 +1,43 @@
+
+========================================================================
+CHANGE LOG (review item -> action)
+
+Changes in this version are marked inline with [EDIT n] referencing the
+review item number. A consolidated change log is at the very bottom.
+========================================================================
+1  Sample size corrected: G1 n=20, G2 n=21 (41 total, 2 sessions each);
+   discard rule and per-muscle counts stated; permutation-resolution
+   ceiling concern removed (C(41,20) is huge).
+2  Level-1 estimation error acknowledged as a stated limitation.
+3  Permutation replaced with Freedman-Lane, by-term (residual permutation
+   under the reduced model; between-subject vs within-subject blocks).
+4  partial eta^2 taken from R; downstream extraction assumed correct;
+   boundary-CI caveat noted.
+5  Typos fixed: CVS->CSV; "aste Step4"->"at Step 4".
+6  BH validity assumed (kept).
+7  Level-1 unit clarified: 12 time points per stride, beta per stride.
+8  VIF session-invariance stated as guaranteed by the analysis setup.
+9  Bootstrap stated as stratified-by-group everywhere.
+10 Removed "simplify RE if >5% fail" (already starting simplest).
+11 x1react and x2context both primary; correction kept at 20 per response
+   (two separate correction sets), documented.
+12 Per-muscle high-VIF discard count to be reported.
+13 1.3 unchanged.
+14 1.4 uses robust eta^2 analog + extracts rlmer p-values vs lmer
+   per term (extraction method to be documented).
+15 Removed random-slope ladder from per-muscle 1.5; moved to Step 5 only.
+16 1.6 given a variance-model ladder (group*visit, visit, group, none)
+   with convergence checks.
+17 1.7 unchanged.
+18 Step 2 additivity claim qualified: exact only for the random-intercept
+   main model; use numerical tolerance; not meaningful for slope rungs.
+19 Step 2 log-transform guard added (influential small-magnitude points).
+20 Step 2 sign-collapse (signed coef vs log-magnitude) made explicit.
+21 Step 3 approximate Fisher-z precision weighting added, with aggregation
+   caveat and weighted/unweighted reporting.
+22 Step 4: emgnorm NOT logged (kept on original scale); Cohen cutoffs
+   labeled as conventions.
+23 Step 5: effect-heterogeneity rung (random group:visit by muscle) added
+   to the ladder; pooled estimand framed as an across-muscle average.
+24 (1|subID:muscle) note unchanged.
+========================================================================

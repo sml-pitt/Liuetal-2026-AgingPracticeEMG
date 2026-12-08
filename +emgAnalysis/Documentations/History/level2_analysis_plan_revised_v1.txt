@@ -1,0 +1,258 @@
+========================================================================
+REVISED LEVEL-2 ANALYSIS PLAN
+========================================================================
+
+------------------------------------------------------------------------
+STEP1. LEVEL-1 MODEL
+------------------------------------------------------------------------
+Fit y ~ x1react + x2context + intercept per stride. Compute VIF and store
+the derived quantities in both a low-VIF-only version and an all-data
+version.
+
+Required for Step 2 (see open item at end): M1 = ||e_y|| / ||e_x1||, the
+residual-magnitude ratio, computed from the residual norms inside the
+level-1 fit (e_y = residual of y on {1, x2}; e_x1 = residual of x1 on
+{1, x2}). M1 is positive by construction; the sign of the relationship is
+carried by partial_corr. Also store log M1.
+
+------------------------------------------------------------------------
+STEP2. DATA AGGREGATION
+------------------------------------------------------------------------
+- Aggregate to one value per person per session (epoch of interest).
+
+------------------------------------------------------------------------
+STEP3. LEVEL-2 SETUP
+------------------------------------------------------------------------
+- Run per muscle (20 muscles).
+- All models: lmer(<response> ~ group * visit + (1 | subID)).
+
+INFERENCE MACHINERY
+- MAIN analyses (1.1, 3.1, 4.1):
+    * Partial eta squared with 95% CI via subject-level bootstrap.
+    * p-values via permutation.
+    * Permutation scheme BY TERM (group is between-subject, visit is
+      within-subject, so they cannot be permuted the same way):
+        - Interaction and group main effect -> permute GROUP labels
+          ACROSS subjects (each subject's two sessions kept intact).
+        - Visit main effect -> permute VISIT labels WITHIN subject.
+    * Use ML fits.
+    * Record bootstrap/permutation retention rate; pre-specify handling
+      of non-converging / singular-fit replicates; simplify the random
+      structure for resampling if >~5% of replicates fail.
+- SENSITIVITY analyses:
+    * Report observed / parametric effect size, CI, and p-value.
+    * No bootstrap, no permutation, no multiplicity correction.
+
+MULTIPLE COMPARISONS
+- Method: FDR (Benjamini-Hochberg), chosen because muscles are correlated
+  (Bonferroni would be overly conservative).
+- Three SEPARATE families, each corrected across all 20 muscles, each
+  reported regardless of the interaction outcome:
+    (a) group x visit interaction  -- PRIMARY outcome
+    (b) group main effect          -- secondary outcome
+    (c) visit main effect          -- secondary outcome
+- No correction ACROSS steps: only Step 1 is confirmatory; Steps 2-4 are
+  explanatory / descriptive.
+- Writes the raw p-values to CVS and perform multiple comparisons aste Step4 later without any refitting.
+
+CROSS-CUTTING RULE ON EFFECT SIZES
+- Partial eta squared is NEVER compared numerically across different
+  response scales. The scales are:
+    Step 1 = raw coefficient; Step 2 = log|coef|/log|r|/log M1;
+    Step 3 = Fisher-z; Step 4 = EMG norm.
+- Same-response / different-sample comparisons (1.1 vs 1.2; 3.1 vs 3.2)
+  are valid. Cross-response comparisons must be QUALITATIVE (pattern and
+  significance calls), never numeric.
+
+========================================================================
+LEVEL-2 STEP 1 -- MAIN ANALYSIS: group x visit on shape + magnitude
+========================================================================
+
+1.1  PRIMARY
+     Response: coef_lowvif_x1react or coef_lowvif_x2context (low-VIF
+     sample).
+     Rationale for low-VIF-as-primary:
+       - VIF gating is session-symmetric (VIF is the same across a
+         subject's visits because x1 and x2 do not change by visit), so
+         gating removes a subject's muscle for BOTH sessions or NEITHER
+         -- it never breaks the pre/post pairing. This is intentional.
+       - There is no strong evidence of a group difference in VIF after
+         correction.
+       - Low-VIF coefficients are more trustworthy.
+       - NOTE: this choice discards ~10/400 data points; state this
+         explicitly since a reviewer will ask why not use all data.
+
+1.2  SENSITIVITY (all muscles and all data) to investigate the impact of high VIF data points.
+     Same model on coef_all_x1react / coef_all_x2context.
+     - Compare PER MUSCLE. Because only ~10/400 points are high-VIF,
+       most muscles have identical low-VIF and all-data samples, so
+       agreement is largely MECHANICAL for those muscles -- do not
+       oversell near-universal agreement as strong evidence.
+     - If similar in >=90% of muscles (effect size stays in a similar
+       range; a large effect stays large or medium-to-large): write that
+       "results are not sensitive to inclusion of high-VIF data points."
+     - If different: report which muscles are affected and how the effect
+       size changed; focus the discussion on the low-VIF case (more
+       trustworthy coefficients).
+
+1.3  SENSITIVITY (2 muscles with an uncorrected group effect on VIF) to investigate the impact of controlling for VIF. 
+     Model: data ~ group * visit + (1 | subID) + VIF, response
+     coef_all_x1react / coef_all_x2context.
+     - Run on BOTH the low-VIF and the full sample, so the effect of
+       ADJUSTING for VIF is isolated from the change in sample. (Running
+       only on the full sample confounds "added covariate" with "changed
+       sample.")
+     - ESTIMAND CAVEAT: VIF is subject-constant, so "+ VIF" adjusts a
+       between-subject covariate. If the (uncorrected, likely-noise)
+       group VIF difference were real, VIF could be a MEDIATOR rather than
+       a confounder, in which case adjusting is over-control. Report
+       adjusted AND unadjusted results and reason about direction; do NOT
+       automatically trust the adjusted model.
+     - Reporting rule as in 1.2.
+
+1.4 SENSITIVITY TO OUTLIERS (all muscles, low VIF data only)
+	Fit the same model data ~ group * visit + (1|subID) with the robust option in R to downweight the outliers and determine if the results from 1.1 are robust to outliers. 
+	- if in 90% of the muscles, the ones that showed significant result in 1.1 in interaction, or main effect remain significant AND muscles with large effect remain moderate to large, muscles with small effect remained small, we would conclude the result in 1.1 is robust to the presence of outliers.
+
+1.5 MODEL COMPLEXITY SENSITIVITY (all muscles, low VIF data only) to determine the impact of max RE structure specification on the conclusion from 1.1
+	Fit the model with decreaseing complexity in the random effect structure
+	With max RE: (1+visit|subID)
+	no correlation: (1+visit||subID)
+	vs main model of random intercept only: (1|subID)
+
+1.6 HETEROSCEDASTICITY SENSITIVITY (all muscles, low VIF data only) to determine the impact of heteroscedasticity violation on the conclusion from 1.1.
+	Fits nlme::lme with varIdent(form = ~ 1 | group * visit), allowing each group×visit cell its own residual variance. 
+ 	nlme::lme(
+        	fixed   = data ~ group * visit,
+        	random  = ~ 1 | subID,
+        	weights = nlme::varIdent(form = ~ 1 | group * visit),
+        	data    = d, method = "REML", control = ctrl_lme
+      	)
+
+1.7 SPECIFICITY ANALYSIS (all muscles, low VIF data only)
+For muscles that showed a significant or medium to large effect size in the main analysis 1.1 (for both interaction and main effects),
+determine if the effect is specific to the condition of interest (condition A) by fitting:
+	data ~ group * visit * condition + (1|subID) with conditions = [A, B] where B is a reference null condition.
+	Then compute  |delta_A| - |delta_B| and we are expecting the effect in A is always larger (in absolute terms) than the null condition. 
+This is gated so that we could run the specificty on all muscles, BUT we will only look at the results from the muscles that showed significant (after correction) or medium to large effect size only.
+There is no multiple comparison on the specificity analysis because this is a follow up analysis. 
+
+========================================================================
+LEVEL-2 STEP 2 -- SECONDARY (DESCRIPTIVE): shape vs magnitude decomposition
+========================================================================
+
+Basis: the exact per-observation identity
+    log|coef| = log|partial_corr| + log M1
+means that, fit on the same sample and design, the group x visit effects
+satisfy  beta_total = beta_shape + beta_mag  (point estimates, exactly).
+
+2.1  Fit three lmer models on the LOW-VIF sample (same as 1.1):
+        response 1: log|coef_all|      -> beta_total (log scale)
+        response 2: log|partial_corr|  -> beta_shape
+        response 3: log M1             -> beta_mag
+     - CONFIRM beta_total ~= beta_shape + beta_mag.
+       Failure of this identity signals a sample/design mismatch bug and
+       must be fixed before interpreting anything.
+     - BOOTSTRAP DESIGN (essential): resample WHOLE SUBJECTS WITHIN GROUP,
+       and refit ALL THREE models IN THE SAME REPLICATE, so the
+       correlation between beta_shape and beta_mag is captured. Obtain
+       beta_total(log), beta_shape, beta_mag, their partial eta squared,
+       AND the contrast beta_shape - beta_mag with its CI (this contrast
+       is the valid way to ask "is shape a bigger contributor than
+       magnitude").
+     - GATING: the decomposition is only interpretable where the TOTAL
+       effect is clearly non-zero. Decompose only muscles whose Step-1
+       interaction is established; for null-total muscles report
+       "decomposition undefined."
+     - FRAMING: PURELY DESCRIPTIVE. Report components and the
+       shape-minus-magnitude contrast with CIs, with NO significance
+       claims and NO multiplicity correction. Do not write "shape
+       significantly drove the effect." (Reporting CIs is inferential; the
+       no-correction stance is only defensible if the step stays
+       descriptive.)
+     - SCALE LABELING: the "total" partial eta squared reported here must
+       come from the log|coef| model (matching beta_total_logged), NOT
+       from Step 1's raw-coefficient model.
+     - The analysis will be run for all muscles, but we should focus on the interpretaion on muslces that showed 
+       (significant results or with medium to large effect size in 1.1) AND showed specificity from 1.6.
+
+     Example result statement:
+       "The group x visit interaction on the coefficient had partial
+        eta^2 = 0.14 [.., ..] (raw scale, Step 1). To attribute the effect
+        additively, we logged it (beta_total_logged = .. [.., ..]; log
+        model partial eta^2 = 0.11 [.., ..]) and decomposed it into a
+        shape component (beta_shape = .. [.., ..]) and a magnitude
+        component (beta_mag = .. [.., ..]). Shape vs magnitude contrast:
+        beta_shape - beta_mag = .. [.., ..]. For reference, the
+        interaction effect sizes for the shape and magnitude responses
+        considered on their own were partial eta^2 = 0.11 [.., ..] and
+        0.03 [.., ..]."
+
+
+========================================================================
+LEVEL-2 STEP 3 -- SECONDARY: shape on an interpretable scale
+========================================================================
+
+3.1  MAIN
+     Response: z_partial_corr_y_x1react or z_partial_corr_y_x2context
+     (Fisher-z), low-VIF sample. Same machinery as 1.1.
+     - Model on the z scale (valid: variance-stabilized, unbounded), but
+       REPORT the estimate and CI back-transformed via tanh(.) so the
+       result is in interpretable correlation units.
+
+3.2  SENSITIVITY (all data)
+     Same model on all data. Reporting rule as in 1.2.
+     - eta^2 comparisons here are same-scale (Fisher-z), so 3.1 vs 3.2 is
+       a valid numeric comparison. Do NOT compare Step-3 eta^2 to Step-1
+       or Step-4 eta^2 numerically.
+
+Repeat sensitivity analysis like in 1.4, 1.5, 1.6, and specificity 1.7
+
+========================================================================
+LEVEL-2 STEP 4 -- SECONDARY: familiar EMG-norm comparison
+========================================================================
+
+Purpose: does a simple, field-standard magnitude metric reach the same
+conclusion as the regression? (EMG norm is NOT the residualized magnitude
+M1 from Step 2; it is a raw amplitude, so this is a practical
+"is-the-simple-metric-enough" check, not part of the decomposition.)
+This will be done on all samples regardless of VIF since VIF is irrelevant for EMGnorm.
+
+4.1  MAIN
+     Response: emgnorm (vector norm of muscle activity over the gait
+     cycle, averaged over the epoch to one value per person per session;
+     assumed already defined). Same machinery as 1.1.
+     - COMPARISON IS QUALITATIVE (different response scale from Step 1):
+       compare the PATTERN across muscles -- muscles significant in 1.1
+       stay significant here; muscles with a large effect in 1.1
+       (partial eta^2 >= 0.14) stay at least medium-to-large here.
+     - INTERPRETATION LIMIT (asymmetric conclusion):
+         * If norm reproduces the 1.1 interaction pattern: conclude "a
+           simple norm suffices FOR DETECTING THE INTERACTION" -- NOT "the
+           regression was unnecessary." The regression is still what
+           enabled the shape/magnitude decomposition (Step 2) and the VIF
+           checks.
+         * If norm DISAGREES: that shows the regression captures something
+           the norm misses (an informative result), not that either
+           method is wrong.
+
+Repeat sensitivity analysis like in 1.4, 1.5, 1.6, and specificity 1.7
+
+------------------------------------------------------------------------
+STEP4. MULTIPLE COMPARISONS CORRECTION
+------------------------------------------------------------------------
+Read the raw CSVs of p-values saved from the previous step and perform multiple comparisons on the planned analysis and outcomes.
+
+------------------------------------------------------------------------
+STEP5. SECONDARY: REPEAT FOR A POOLED MUSCLE MODEL
+------------------------------------------------------------------------
+All analysis above will be repeated on a model that pools all muscles together by changing the random effect structure as:
+data ~ group * visit + (1|subID) + (1|muscle), in this one model we will use data from all 20 muscles with low VIF as the main model.
+All analysis here is considered secondary, therefore we will not perform multiple comparisons across steps (here vs all the steps above). 
+Since there is only 1 model here pooling all the muscles, there is no multiple comparison necessary within this step.
+
+The randome effect structure sensitivity ladder will follow:
+	max: (1+visit|subID) + (1+visit|muscle) + (1|subID:muscle)
+        no sub x muscle: (1+visit|subID) + (1+visit|muscle), this is an additional level that only exists for the pooled model
+	uncorrelated:	(1+visit||subID) + (1+visit||muscle)
+	main model with random intercept only:	(1|subID)+(1|muscle) 

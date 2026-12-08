@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2-Way Mixed ANOVA Pipeline — Analysis Documentation</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --border: #dde1e7;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --green: #16a34a;
+      --green-light: #f0fdf4;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
+      --red: #dc2626;
+      --red-light: #fef2f2;
+      --text: #1e293b;
+      --muted: #64748b;
+      --code-bg: #f1f5f9;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", "Fira Code", "Cascadia Code", Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ---- layout ---- */
+    .wrapper { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+    /* ---- header ---- */
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 2.5rem 2rem 2rem;
+    }
+    header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.35rem; }
+    header p  { opacity: 0.88; font-size: 0.95rem; }
+
+    /* ---- toc ---- */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin: 2rem 0;
+    }
+    .toc h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.75rem; }
+    .toc ol  { padding-left: 1.25rem; }
+    .toc li  { margin: 0.25rem 0; font-size: 0.92rem; }
+    .toc li.sub { padding-left: 1rem; list-style-type: none; }
+    .toc li.sub::before { content: "–  "; color: var(--muted); }
+
+    /* ---- sections ---- */
+    section { margin: 2.5rem 0; }
+    h2.section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 0.4rem;
+      margin-bottom: 1.25rem;
+      color: var(--text);
+    }
+    h3 { font-size: 1.05rem; font-weight: 600; margin: 1.5rem 0 0.6rem; color: #1e3a6e; }
+    h4 { font-size: 0.95rem; font-weight: 600; margin: 1.1rem 0 0.4rem; color: var(--muted); }
+    p  { margin-bottom: 0.8rem; }
+    ul, ol { padding-left: 1.5rem; margin-bottom: 0.8rem; }
+    li { margin-bottom: 0.3rem; }
+
+    /* ---- callout boxes ---- */
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-light);
+      border-radius: 0 6px 6px 0;
+      padding: 0.85rem 1rem;
+      margin: 1rem 0;
+      font-size: 0.92rem;
+    }
+    .callout.green { border-color: var(--green); background: var(--green-light); }
+    .callout.amber { border-color: var(--amber); background: var(--amber-light); }
+    .callout.red   { border-color: var(--red);   background: var(--red-light);   }
+    .callout strong { display: block; margin-bottom: 0.25rem; }
+
+    /* ---- inline code & code blocks ---- */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background: var(--code-bg);
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+      color: #be185d;
+    }
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      line-height: 1.6;
+      margin: 1rem 0;
+    }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+    /* ---- pipeline diagram ---- */
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin: 1.25rem 0;
+    }
+    .pipe-row {
+      display: flex;
+      align-items: stretch;
+      gap: 0.6rem;
+    }
+    .pipe-label {
+      min-width: 90px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: right;
+      padding-top: 0.55rem;
+    }
+    .pipe-box {
+      flex: 1;
+      border-radius: 6px;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.87rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .pipe-box.primary   { background: #eff6ff; border-color: #93c5fd; }
+    .pipe-box.secondary { background: #f0fdf4; border-color: #86efac; }
+    .pipe-box.followup  { background: #fffbeb; border-color: #fcd34d; }
+    .pipe-box.gated     { background: #fef2f2; border-color: #fca5a5; }
+    .pipe-box .tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.7;
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+
+    /* ---- table ---- */
+    .tbl-wrap { overflow-x: auto; margin: 1rem 0; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.88rem;
+    }
+    th {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.8rem;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.8rem;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #fafafa; }
+
+    /* ---- output file tree ---- */
+    .filetree {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      background: var(--code-bg);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      line-height: 1.8;
+      overflow-x: auto;
+    }
+    .filetree .dir { color: #1e3a6e; font-weight: 600; }
+    .filetree .file { color: #374151; }
+    .filetree .comment { color: #9ca3af; font-style: italic; }
+
+    /* ---- badge pills ---- */
+    .pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.15em 0.55em;
+      border-radius: 20px;
+      margin-right: 0.25rem;
+      vertical-align: middle;
+    }
+    .pill.always  { background: #dbeafe; color: #1d4ed8; }
+    .pill.gated   { background: #fef9c3; color: #92400e; }
+    .pill.optional{ background: #f3e8ff; color: #6d28d9; }
+
+    /* ---- footer ---- */
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="max-width:960px;margin:0 auto;padding:0 1.5rem;">
+    <h1>2-Way Mixed ANOVA Pipeline — Analysis Documentation</h1>
+    <p>EMG Automaticity Study &nbsp;·&nbsp; fNIR Project &nbsp;·&nbsp; Source: <code style="background:rgba(255,255,255,0.15);color:#fff;">+emgAnalysis/RCode/</code></p>
+  </div>
+</header>
+
+<div class="wrapper">
+
+  <!-- TOC -->
+  <div class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#overview">Overview &amp; Purpose</a></li>
+      <li><a href="#files">File Map</a></li>
+      <li><a href="#input">Input Data Conventions</a></li>
+      <li><a href="#cases">Analysis Cases</a></li>
+      <li><a href="#conditions">Experimental Conditions A / B / C</a></li>
+      <li><a href="#pipeline">Analysis Pipeline — Stage by Stage</a>
+        <ol>
+          <li class="sub"><a href="#q1">Q1 — Pooled 2-way model (Condition A)</a></li>
+          <li class="sub"><a href="#q2">Q2 — Per-muscle 2-way models (Condition A)</a></li>
+          <li class="sub"><a href="#fu1">Follow-up 1.x — Pooled specificity</a></li>
+          <li class="sub"><a href="#fu2">Follow-up 2.x — Per-muscle specificity</a></li>
+        </ol>
+      </li>
+      <li><a href="#models">Statistical Models</a></li>
+      <li><a href="#inference">Inference Methods</a>
+        <ol>
+          <li class="sub"><a href="#perm">Permutation testing (Freedman-Lane)</a></li>
+          <li class="sub"><a href="#fdr">FDR correction</a></li>
+          <li class="sub"><a href="#boot">Cluster bootstrap &amp; effect sizes</a></li>
+          <li class="sub"><a href="#tost">TOST equivalence testing</a></li>
+        </ol>
+      </li>
+      <li><a href="#sensitivity">Sensitivity Analyses</a></li>
+      <li><a href="#outputs">Output File Layout</a></li>
+      <li><a href="#params">Key Parameters &amp; Defaults</a></li>
+    </ol>
+  </div>
+
+  <!-- 1. OVERVIEW -->
+  <section id="overview">
+    <h2 class="section-title">1. Overview &amp; Purpose</h2>
+    <p>
+      This pipeline tests whether EMG-derived measures differ by <strong>group</strong> (YA vs OA),
+      by <strong>visit</strong> (learning epoch), and by their <strong>interaction</strong> during the
+      Adaptation epoch of the locomotor automaticity task. It is designed for a
+      2 × K mixed (between × within) design with up to 20 muscles analyzed both
+      pooled across muscles and individually.
+    </p>
+    <p>
+      Specificity follow-up stages verify that any Adaptation-epoch effect is
+      <em>not</em> equally present in null/control epochs (TMBase, RefBaseByLegSpeed),
+      ruling out a generic group-difference or visit-trend explanation.
+    </p>
+    <div class="callout green">
+      <strong>Key design principle</strong>
+      Every analysis case runs the same staged decision tree. Two things gate the follow-up
+      stages: (1) whether the main question found a significant term after FDR correction,
+      and (2) whether comparator input files were provided (sensitivity-only cases skip
+      specificity follow-ups by design).
+    </div>
+  </section>
+
+  <!-- 2. FILES -->
+  <section id="files">
+    <h2 class="section-title">2. File Map</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>File</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>logR2wayMixedAnovaOutput.r</code></td>
+            <td>
+              <strong>Entry-point wrapper.</strong> Opens a timestamped log file (sink), iterates
+              over all <code>dataToComputeList</code> cases, resolves input/output paths for
+              each case via <code>resolve_case_paths()</code>, then calls the pipeline function.
+              Edit the <em>CONFIG</em> block at the top to change paths, cases, and resampling
+              counts.
+            </td>
+          </tr>
+          <tr>
+            <td><code>run_2wayMixedAnova_pipeline.R</code></td>
+            <td>
+              <strong>Top-level orchestrator.</strong> Sources the helpers and workers, defines
+              all internal helper functions (.stack_AB, .build_pooled_sens, .run_pooled_spec_for_comparator,
+              .run_per_muscle_spec_for_comparator), and exports the single public function
+              <code>run_2wayMixedAnova_pipeline()</code>. Controls the full stage order (Q1 → Q2 →
+              Follow-up 1.x → Follow-up 2.x → pipeline summary).
+            </td>
+          </tr>
+          <tr>
+            <td><code>run_pooled.R</code></td>
+            <td>
+              <strong>Pooled worker.</strong> Fits the long-format pooled lmer model, runs the
+              cluster bootstrap, Freedman-Lane permutation (or 3-way extension), writes
+              observed beta/effect-size CSVs, runs diagnostics and the RE sensitivity
+              ladder. Used for both Q1 (2-way in A) and Follow-up 1.x (3-way in A+B/A+C).
+            </td>
+          </tr>
+          <tr>
+            <td><code>run_per_muscle.R</code></td>
+            <td>
+              <strong>Per-muscle worker.</strong> Same capabilities as <code>run_pooled.R</code> but
+              iterates over a single muscle's data. Used for Q2 (2-way in A) and Follow-up
+              2.x (3-way in A+B / A+C). Also calls the TOST helper on the comparator data.
+            </td>
+          </tr>
+          <tr>
+            <td><code>anova_helpers.R</code></td>
+            <td>
+              <strong>Shared utilities.</strong> All statistical primitives: Freedman-Lane 2-way and
+              3-way permutation, <code>aovperm</code> wrapper, cluster bootstrap, TOST equivalence,
+              effect-size extractors (partial η², generalized η², ω², Cohen's f), assumption
+              diagnostics (Shapiro-Wilk, Bartlett), sensitivity ladder, wide-to-long pivot,
+              FDR helper, and formatting utilities.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. INPUT -->
+  <section id="input">
+    <h2 class="section-title">3. Input Data Conventions</h2>
+
+    <h3>Wide per-muscle CSV (standard cases)</h3>
+    <p>Columns: <code>group</code>, <code>visit</code>, <code>subID</code>, then one column per muscle (e.g., <code>RF</code>, <code>VL</code>, …, up to 20 muscles). The pipeline pivots this to long format internally.</p>
+    <pre><code>group, visit, subID, RF, VL, TA, MG, ...
+YA,    v1,   s01,  0.23, 0.18, 0.41, ...
+OA,    v1,   s22,  0.31, 0.19, 0.38, ...
+...</code></pre>
+
+    <h3>emgnorm pooled CSV (special case)</h3>
+    <p>A single-column composite measure. Condition A contains column <code>alms</code>; Condition B contains <code>avgNormBothLegs</code> (renamed to match A after loading).</p>
+    <pre><code>group, visit, subID, alms
+YA,   v1,   s01,  0.74
+...</code></pre>
+
+    <h3>Factor requirements</h3>
+    <ul>
+      <li><code>group</code> — between-subject factor (e.g., <code>YA</code>, <code>OA</code>)</li>
+      <li><code>visit</code> — within-subject factor (epoch/session levels)</li>
+      <li><code>subID</code> — unique participant identifier (random-effects clustering unit)</li>
+    </ul>
+    <div class="callout amber">
+      <strong>File naming convention</strong>
+      Standard per-muscle files follow the pattern
+      <code>matlab_to_r_data_&lt;condName&gt;_&lt;dataType&gt;_[unbiasedByTMBase_]byMs.csv</code>.
+      The emgnorm pooled file follows
+      <code>matlab_to_r_data_&lt;condName&gt;_emgnorm_[unbiasedByTMBase_]bothlegParam.csv</code>.
+    </div>
+  </section>
+
+  <!-- 4. CASES -->
+  <section id="cases">
+    <h2 class="section-title">4. Analysis Cases</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>dataType</th>
+            <th>Description</th>
+            <th>case_kind</th>
+            <th>B comparator</th>
+            <th>C comparator</th>
+            <th>run_sensitivity</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>coef_lowvif_x1react</code></td>
+            <td>Low-VIF regression coefficients — reactivity predictor</td>
+            <td>standard</td>
+            <td>TMBase</td>
+            <td>RefBaseByLegSpeed</td>
+            <td>TRUE</td>
+          </tr>
+          <tr>
+            <td><code>coef_lowvif_x2context</code></td>
+            <td>Low-VIF regression coefficients — context predictor</td>
+            <td>standard</td>
+            <td>TMBase</td>
+            <td>RefBaseByLegSpeed</td>
+            <td>TRUE</td>
+          </tr>
+          <tr>
+            <td><code>coef_x2only_x2context</code></td>
+            <td>Context-only model coefficient</td>
+            <td>standard</td>
+            <td>TMBase</td>
+            <td>RefBaseByLegSpeed</td>
+            <td>TRUE</td>
+          </tr>
+          <tr>
+            <td><code>cos_y_x2context</code></td>
+            <td>Cosine similarity — context predictor</td>
+            <td>standard</td>
+            <td>TMBase</td>
+            <td>RefBaseByLegSpeed</td>
+            <td>TRUE</td>
+          </tr>
+          <tr>
+            <td><code>emgnorm</code></td>
+            <td>Composite normalized EMG amplitude (both legs)</td>
+            <td>emgnorm</td>
+            <td>TMBase</td>
+            <td>RefBaseByLegSpeed (per-muscle only)</td>
+            <td>TRUE</td>
+          </tr>
+          <tr style="background:#fef9c3;">
+            <td><code>R2</code></td>
+            <td>Model fit quality (R²) — sensitivity check</td>
+            <td>standard</td>
+            <td>NULL</td>
+            <td>NULL</td>
+            <td>FALSE</td>
+          </tr>
+          <tr style="background:#fef9c3;">
+            <td><code>R2_x2contextonly</code></td>
+            <td>R² for context-only model — sensitivity check</td>
+            <td>standard</td>
+            <td>NULL</td>
+            <td>NULL</td>
+            <td>FALSE</td>
+          </tr>
+          <tr style="background:#fef9c3;">
+            <td><code>coef_all_x1react</code></td>
+            <td>Full-VIF coefficient set — reactivity (sensitivity)</td>
+            <td>standard</td>
+            <td>NULL</td>
+            <td>NULL</td>
+            <td>FALSE</td>
+          </tr>
+          <tr style="background:#fef9c3;">
+            <td><code>coef_all_x2context</code></td>
+            <td>Full-VIF coefficient set — context (sensitivity)</td>
+            <td>standard</td>
+            <td>NULL</td>
+            <td>NULL</td>
+            <td>FALSE</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p><small>Yellow rows = sensitivity-only cases. They run Q1 + Q2 in Condition A but skip all specificity follow-ups and the RE-structure sensitivity ladder (running a sensitivity check on a sensitivity analysis is uninformative).</small></p>
+  </section>
+
+  <!-- 5. CONDITIONS -->
+  <section id="conditions">
+    <h2 class="section-title">5. Experimental Conditions A / B / C</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>Epoch</th><th>Role</th><th>Epoch window</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A</strong></td>
+            <td>Adaptation</td>
+            <td>Main condition of interest — where learning is expected</td>
+            <td>Strides 6–10 (unbiased: TM-Base–removed)</td>
+          </tr>
+          <tr>
+            <td><strong>B</strong></td>
+            <td>TMBase</td>
+            <td>1st null comparator — pre-adaptation baseline on treadmill</td>
+            <td>Strides −44 to −5 (RefBase epoch)</td>
+          </tr>
+          <tr>
+            <td><strong>C</strong></td>
+            <td>RefBaseByLegSpeed</td>
+            <td>2nd null comparator — overground reference baseline partitioned by leg speed</td>
+            <td>Same RefBase window, partitioned by leg speed</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Unbiased data (default, <code>useUnbiasedData = TRUE</code>) removes the TMBase trend from the
+      Adaptation-epoch values before fitting. The biased path (<code>useUnbiasedData = FALSE</code>)
+      uses raw values and is intended for sensitivity testing only (n_boot forced to 3).
+    </p>
+  </section>
+
+  <!-- 6. PIPELINE -->
+  <section id="pipeline">
+    <h2 class="section-title">6. Analysis Pipeline — Stage by Stage</h2>
+
+    <div class="pipeline">
+      <div class="pipe-row">
+        <div class="pipe-label">Always</div>
+        <div class="pipe-box primary">
+          <span class="tag">Q1 — Pooled</span>
+          2-way mixed-effects model in Condition A, pooled across all muscles
+          (<code>data ~ group * visit + (1|subID) + (1|muscle)</code>).
+          BH-FDR over 3 terms → decides follow-up path.
+        </div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-label">Always</div>
+        <div class="pipe-box secondary">
+          <span class="tag">Q2 — Per-muscle</span>
+          Same 2-way model fit separately for each of the ~20 muscles
+          (<code>data ~ group * visit + (1|subID)</code>).
+          BH-FDR over 60 tests (20 muscles × 3 terms).
+        </div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-label">Gated on Q1</div>
+        <div class="pipe-box followup">
+          <span class="tag">Follow-up 1.2 — Pooled vs B</span>
+          3-way model on stacked A + TMBase data tests the condition-interaction term.
+          TOST equivalence in B alone for the significant 2-way term(s).
+        </div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-label">Gated on Q1</div>
+        <div class="pipe-box followup">
+          <span class="tag">Follow-up 1.3 — Pooled vs C</span>
+          Same as 1.2 but comparator is RefBaseByLegSpeed.
+          Runs independently of Follow-up 1.2 outcome.
+        </div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-label">Gated per muscle</div>
+        <div class="pipe-box gated">
+          <span class="tag">Follow-up 2.1 — Per-muscle vs B</span>
+          For each muscle with a significant Q2 term: 3-way model on stacked A + B
+          plus TOST in B. Aggregated with within-stage BH-FDR.
+        </div>
+      </div>
+      <div class="pipe-row">
+        <div class="pipe-label">Gated per muscle</div>
+        <div class="pipe-box gated">
+          <span class="tag">Follow-up 2.2 — Per-muscle vs C</span>
+          Same as 2.1 but comparator is C. Runs independently of Follow-up 2.1.
+        </div>
+      </div>
+    </div>
+
+    <h3 id="q1">Q1 — Pooled 2-way model in Condition A</h3>
+    <p><span class="pill always">Always runs</span></p>
+    <p>
+      Data from all muscles are pivoted to long format and stacked. A single
+      linear mixed-effects model is fit:
+    </p>
+    <pre><code># standard cases (multi-muscle)
+data ~ group * visit + (1 | subID) + (1 | muscle)
+
+# emgnorm case (single composite measure)
+data ~ group * visit + (1 | subID)</code></pre>
+    <p>
+      Three terms are tested: <code>group</code>, <code>visit</code>, <code>group:visit</code>.
+      Permutation p-values (Freedman-Lane) are BH-FDR corrected over the family of 3.
+    </p>
+    <p><strong>Decision hierarchy for follow-ups:</strong></p>
+    <ul>
+      <li>If <code>group:visit</code> is significant → follow-up terms = <code>{"group:visit"}</code></li>
+      <li>Else if any main effect is significant → follow-up terms = those main effects</li>
+      <li>Else → no follow-up (specificity stages are skipped)</li>
+    </ul>
+
+    <h3 id="q2">Q2 — Per-muscle 2-way models in Condition A</h3>
+    <p><span class="pill always">Always runs</span></p>
+    <p>
+      One model is fit per muscle:
+    </p>
+    <pre><code>data ~ group * visit + (1 | subID)</code></pre>
+    <p>
+      BH-FDR correction over the <strong>family of 60</strong> tests (20 muscles × 3 terms: group, visit, group:visit).
+      For each muscle, a per-muscle decision hierarchy identical to Q1 determines which
+      term(s) to follow up in comparator conditions.
+    </p>
+
+    <h3 id="fu1">Follow-ups 1.2 and 1.3 — Pooled specificity</h3>
+    <p><span class="pill gated">Gated: runs only if Q1 found ≥1 significant term</span></p>
+    <p>
+      Data from Condition A are stacked with data from the comparator condition
+      (B or C) and a 3-way model is fit:
+    </p>
+    <pre><code># standard cases
+data ~ group * visit * condition + (1 | subID) + (1 | muscle)
+
+# emgnorm
+data ~ group * visit * condition + (1 | subID)</code></pre>
+    <p>
+      The condition-interaction term corresponding to the Q1 follow-up path is tested via
+      Freedman-Lane permutation. If this interaction is <em>not</em> significant in the
+      3-way model, the effect is not specific to Condition A.
+    </p>
+    <p>
+      Simultaneously, a <strong>TOST equivalence test</strong> is run on the comparator alone
+      (B or C) to confirm that the 2-way effect is negligible in that condition
+      (upper 90% bound of bootstrap η²<sub>p</sub> &lt; SESOI = 0.01).
+    </p>
+    <div class="callout">
+      <strong>Efficiency note</strong>
+      The cluster bootstrap on the comparator is run <em>once</em> per comparator and
+      η²<sub>p</sub> is sliced per term — not re-bootstrapped once per term. Follow-up stages
+      skip cluster bootstrap, diagnostics, and the RE-structure ladder (the specificity decision
+      rides solely on the permutation p-value for the condition-interaction term).
+    </div>
+
+    <h3 id="fu2">Follow-ups 2.1 and 2.2 — Per-muscle specificity</h3>
+    <p><span class="pill gated">Gated per muscle: only muscles with a significant Q2 term</span></p>
+    <p>
+      For each eligible muscle, A and comparator data are stacked and a 3-way per-muscle
+      model is fit:
+    </p>
+    <pre><code>data ~ group * visit * condition + (1 | subID)</code></pre>
+    <p>
+      The primary permutation method for per-muscle 3-way models is <code>permuco::aovperm</code>
+      with <code>Error(subID/(visit*condition))</code> strata; Freedman-Lane is used as fallback.
+      A within-stage BH-FDR is applied across all 3-way condition-interaction tests run.
+      A TOST is also run in the comparator alone per muscle.
+    </p>
+  </section>
+
+  <!-- 7. MODELS -->
+  <section id="models">
+    <h2 class="section-title">7. Statistical Models</h2>
+
+    <h3>Main 2-way pooled model</h3>
+    <pre><code>data ~ group * visit + (1 | subID) + (1 | muscle)    # standard
+data ~ group * visit + (1 | subID)                    # emgnorm</code></pre>
+    <ul>
+      <li><code>group</code>: between-subject factor (2 levels)</li>
+      <li><code>visit</code>: within-subject factor (K levels, typically 2)</li>
+      <li><code>(1 | subID)</code>: random intercepts for participants</li>
+      <li><code>(1 | muscle)</code>: random intercepts for muscles (standard only)</li>
+    </ul>
+
+    <h3>Main 2-way per-muscle model</h3>
+    <pre><code>data ~ group * visit + (1 | subID)</code></pre>
+    <p>Fit separately for each muscle; no <code>(1|muscle)</code> term needed since data for a single muscle.</p>
+
+    <h3>Specificity 3-way pooled model</h3>
+    <pre><code>data ~ group * visit * condition + (1 | subID) + (1 | muscle)
+data ~ group * visit * condition + (1 | subID)    # emgnorm</code></pre>
+    <p><code>condition</code> is a within-subject factor contrasting A vs the comparator epoch.</p>
+
+    <h3>Specificity 3-way per-muscle model</h3>
+    <pre><code>data ~ group * visit * condition + (1 | subID)</code></pre>
+
+    <h3>Fitting details</h3>
+    <ul>
+      <li>Optimizer: <strong>BOBYQA</strong> (<code>lme4::lmerControl</code>), max function evaluations 2×10⁵ (per-muscle) / 5×10⁵ (pooled)</li>
+      <li>Estimation: <strong>REML</strong> for the main/observed model; <strong>ML</strong> for permutation refits</li>
+      <li>Package: <code>lme4</code> + <code>lmerTest</code> (Satterthwaite denominator df)</li>
+    </ul>
+  </section>
+
+  <!-- 8. INFERENCE -->
+  <section id="inference">
+    <h2 class="section-title">8. Inference Methods</h2>
+
+    <h3 id="perm">Permutation testing — Freedman-Lane</h3>
+    <p>
+      Because mixed models with crossed random effects cannot be handled by
+      <code>permuco::aovperm</code>'s <code>Error()</code> strata, all <strong>pooled</strong> models
+      use a manual Freedman-Lane (FL) implementation. Per-muscle models try <code>aovperm</code>
+      first and fall back to manual FL on failure.
+    </p>
+    <p>The exchangeability unit differs by factor type:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Factor</th><th>Type</th><th>Permutation primitive</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>group</code></td>
+            <td>Between-subject</td>
+            <td>Subject-level group label shuffle (preserves within-subject structure)</td>
+          </tr>
+          <tr>
+            <td><code>visit</code></td>
+            <td>Within-subject</td>
+            <td>Residual sign-flip within each subject on the visit-reduced model</td>
+          </tr>
+          <tr>
+            <td><code>condition</code> (A vs B/C)</td>
+            <td>Within-subject</td>
+            <td>Residual sign-flip within each subject on the condition-reduced model</td>
+          </tr>
+          <tr>
+            <td><code>group:visit</code>, <code>group:condition</code>, <code>visit:condition</code>, <code>group:visit:condition</code></td>
+            <td>Interaction</td>
+            <td>Residual sign-flip on the corresponding reduced model</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Empirical p-value = (# permuted F ≥ observed F + 1) / (n_perm + 1). Default <code>n_perm = 5000</code>.</p>
+
+    <h3 id="fdr">FDR correction (Benjamini-Hochberg)</h3>
+    <p>BH-FDR is applied within pre-defined families:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Stage</th><th>Family</th><th>Size</th></tr></thead>
+        <tbody>
+          <tr><td>Q1 pooled main question</td><td>group, visit, group:visit in A</td><td>3</td></tr>
+          <tr><td>Q2 per-muscle main question</td><td>all muscles × all 3 terms in A</td><td>~60</td></tr>
+          <tr><td>Follow-up 1.x / 2.x (within-stage)</td><td>condition-interaction terms actually tested</td><td>variable</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>α = 0.05 throughout.</p>
+
+    <h3 id="boot">Cluster bootstrap &amp; effect sizes</h3>
+    <p>
+      Subjects are the resampling unit (cluster bootstrap; Field &amp; Welsh, 2007; Cameron, Gelbach &amp; Miller, 2008).
+      Resampling is <strong>stratified by group</strong> to preserve group sizes across draws.
+      Default <code>n_boot = 5000</code>. On macOS, <code>parallel = "multicore"</code> is used when
+      <code>use_parallel = TRUE</code>.
+    </p>
+    <p>Four effect-size families are computed for each term on every bootstrap iteration:</p>
+    <ul>
+      <li><strong>η²<sub>G</sub></strong> (generalized eta squared; Olejnik &amp; Algina, 2003) — reported descriptively; unreliable on lmer, often NA</li>
+      <li><strong>η²<sub>p</sub></strong> (partial eta squared) — primary effect-size metric; used by the TOST</li>
+      <li><strong>ω²<sub>p</sub></strong> (partial omega squared) — less biased than η²</li>
+      <li><strong>Cohen's f</strong> — for power-analysis compatibility</li>
+    </ul>
+    <p>
+      Effect sizes are extracted via the <code>effectsize</code> package where possible.
+      A fallback path uses <code>effectsize::F_to_eta2()</code> / <code>F_to_omega2()</code> /
+      <code>F_to_f()</code> with <code>df.residual(m)</code> when the primary path fails
+      (e.g., on singular max-RE fits whose deviance function is inaccessible).
+    </p>
+    <p>95% bootstrap CI = [2.5th, 97.5th percentile] across iterations.</p>
+
+    <h3 id="tost">TOST equivalence testing in the comparator</h3>
+    <p>
+      The TOST (Two One-Sided Tests; Lakens, 2017) tests that the effect in the comparator
+      condition (B or C) is <em>negligible</em>. Procedure:
+    </p>
+    <ol>
+      <li>Cluster-bootstrap η²<sub>p</sub> for the term in the comparator data (5000 iterations).</li>
+      <li>Compute the <strong>upper 90th percentile</strong> of the bootstrap distribution.</li>
+      <li>Declare <strong>equivalence</strong> if upper_90 &lt; SESOI (default 0.01).</li>
+    </ol>
+    <div class="callout amber">
+      <strong>Why partial η² instead of generalized η²?</strong>
+      <code>effectsize::eta_squared(generalized = TRUE)</code> is frequently unreliable on
+      <code>lmer</code> fits — it cannot always infer within-subject factor structure and
+      returns NA, making the TOST undecidable. Partial η²<sub>p</sub> is robust. The SESOI
+      of 0.01 is Cohen's "small effect" benchmark and applies to both scales.
+    </div>
+  </section>
+
+  <!-- 9. SENSITIVITY -->
+  <section id="sensitivity">
+    <h2 class="section-title">9. Sensitivity Analyses</h2>
+
+    <h3>Random-effects structure ladder</h3>
+    <p>
+      Runs for main-model stages (Q1, Q2) in non-sensitivity cases (<code>run_sensitivity = TRUE</code>).
+      Tests whether the inferential conclusions are stable across increasingly parsimonious
+      RE structures by fitting a "max" model and falling back if singular:
+    </p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Rung</th><th>Pooled (standard)</th><th>Per-muscle</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>max</td>
+            <td><code>data ~ FE + (1+visit|subID) + (1+visit|muscle) + (1|subID:muscle)</code></td>
+            <td><code>data ~ FE + (1+visit|subID)</code></td>
+          </tr>
+          <tr>
+            <td>no_sub_muscle / uncorr</td>
+            <td><code>data ~ FE + (1+visit|subID) + (1+visit|muscle)</code></td>
+            <td><code>data ~ FE + (1+visit||subID)</code></td>
+          </tr>
+          <tr>
+            <td>uncorr</td>
+            <td><code>data ~ FE + (1+visit||subID) + (1+visit||muscle)</code></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>intercept (main model)</td>
+            <td><code>data ~ FE + (1|subID) + (1|muscle)</code></td>
+            <td><code>data ~ FE + (1|subID)</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Betas and effect sizes from each rung are saved to
+      <code>&lt;output_dir&gt;/sensitivity/</code>. If the max model falls back all the way to
+      intercept-only (= the main model), a <code>maxWasInterceptOnly.txt</code> marker is written
+      and no additional file is saved.
+    </p>
+
+    <h3>Variance-per-cell diagnostic (varPerCell)</h3>
+    <p>
+      Uses <code>nlme::lme</code> with heterogeneous per-cell variance structure
+      (<code>varIdent</code>) to check whether the homoscedasticity assumption materially
+      affects estimates. Results are written to <code>sensitivity/</code>.
+    </p>
+
+    <h3>Biased-data path</h3>
+    <p>
+      Setting <code>useUnbiasedData = FALSE</code> in <code>logR2wayMixedAnovaOutput.r</code>
+      forces <code>n_boot = n_perm = 3</code> and uses the raw (not TM-Base-detrended) data.
+      Intended only for a quick sanity check that results are not purely artifacts of
+      the detrending.
+    </p>
+  </section>
+
+  <!-- 10. OUTPUTS -->
+  <section id="outputs">
+    <h2 class="section-title">10. Output File Layout</h2>
+    <div class="filetree">
+      <span class="dir">&lt;output_dir&gt;/</span><br>
+      &nbsp;&nbsp;<span class="file">r_pipeline_summary_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— one-row headline summary of all stages</span><br>
+      &nbsp;&nbsp;<span class="file">r_violation_drivers_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— aggregated normality/homoscedasticity driver table</span><br>
+      &nbsp;&nbsp;<span class="file">r_2wayMixedAnova_pipeline_&lt;dataType&gt;_&lt;timestamp&gt;.log</span>&nbsp;&nbsp;<span class="comment">— full console output</span><br>
+      <br>
+      &nbsp;&nbsp;<span class="dir">allMs/</span>&nbsp;&nbsp;<span class="comment">— pooled-model stage outputs</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_q1_pooled_betas_&lt;dataType&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_q1_pooled_effects_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— observed η²_p, η²_G, ω², Cohen's f</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_q1_pooled_boot_betas_&lt;dataType&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_q1_pooled_boot_effects_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— bootstrap mean + 95% CI for all ES families</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_q1_pooled_perm_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— F_obs + permutation p-values</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_q1_pooled_perm_fdr_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— BH-FDR over family of 3</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">descriptive_q1_pooled_&lt;dataType&gt;.png</span>&nbsp;&nbsp;<span class="comment">— assumption diagnostics plot</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_followup_1_2_pooled_spec_perm_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— 3-way perm (A vs B)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_followup_1_2_tost_pooled_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— TOST equivalence in B</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_followup_1_3_pooled_spec_perm_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— 3-way perm (A vs C)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_followup_1_3_tost_pooled_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— TOST equivalence in C</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">sensitivity/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_betas_q1_pooled_&lt;dataType&gt;_&lt;rung&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_effects_q1_pooled_&lt;dataType&gt;_&lt;rung&gt;.csv</span><br>
+      <br>
+      &nbsp;&nbsp;<span class="dir">perMs/</span>&nbsp;&nbsp;<span class="comment">— per-muscle stage outputs (one set per muscle)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_per_muscle_2way_betas_&lt;dataType&gt;_&lt;muscle&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_per_muscle_2way_effects_&lt;dataType&gt;_&lt;muscle&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_per_muscle_2way_boot_betas_&lt;dataType&gt;_&lt;muscle&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_per_muscle_2way_boot_effects_&lt;dataType&gt;_&lt;muscle&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_per_muscle_2way_perm_&lt;dataType&gt;_&lt;muscle&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_per_muscle_2way_perm_fdr_&lt;dataType&gt;.csv</span>&nbsp;&nbsp;<span class="comment">— BH-FDR over family of 60</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_followup_2_1_spec_per_muscle_perm_fdr_&lt;dataType&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_followup_2_1_tost_per_muscle_&lt;dataType&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_followup_2_2_spec_per_muscle_perm_fdr_&lt;dataType&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_followup_2_2_tost_per_muscle_&lt;dataType&gt;.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">sensitivity/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">r_betas_per_muscle_2way_&lt;dataType&gt;_&lt;muscle&gt;_fullMdl.csv</span><br>
+    </div>
+  </section>
+
+  <!-- 11. PARAMS -->
+  <section id="params">
+    <h2 class="section-title">11. Key Parameters &amp; Defaults</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Default</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_boot</code></td><td>5000</td><td>Bootstrap iterations for CIs and TOST</td></tr>
+          <tr><td><code>n_perm</code></td><td>5000</td><td>Permutation iterations for p-values</td></tr>
+          <tr><td><code>alpha</code></td><td>0.05</td><td>Significance threshold (after FDR)</td></tr>
+          <tr><td><code>sesoi_etaG</code> / <code>sesoi_eta2P</code></td><td>0.01</td><td>SESOI for TOST equivalence (Cohen's small effect = η²<sub>p</sub> upper-90% bound)</td></tr>
+          <tr><td><code>use_parallel</code></td><td>TRUE</td><td>Enable multicore bootstrap on *nix (detectCores() − 1)</td></tr>
+          <tr><td><code>useUnbiasedData</code></td><td>TRUE</td><td>Use TM-Base-detrended Adaptation data</td></tr>
+          <tr><td><code>run_sensitivity</code></td><td>TRUE</td><td>Run RE-structure ladder + varPerCell (set FALSE for R2/coef_all cases)</td></tr>
+          <tr><td><code>seed</code></td><td>42</td><td>RNG seed for reproducibility</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>R packages required</h3>
+    <ul>
+      <li><code>lme4</code> — mixed-effects model fitting</li>
+      <li><code>lmerTest</code> — Satterthwaite denominator df + ANOVA table</li>
+      <li><code>effectsize</code> — η², ω², Cohen's f</li>
+      <li><code>boot</code> — cluster bootstrap infrastructure</li>
+      <li><code>permuco</code> — <code>aovperm</code> permutation ANOVA (per-muscle)</li>
+      <li><code>nlme</code> — varPerCell sensitivity (loaded before lme4 to avoid namespace conflict)</li>
+      <li><code>parallel</code> — multicore bootstrap</li>
+      <li><code>scales</code> — color transparency in diagnostic plots</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Documentation auto-generated from source files in <code>+emgAnalysis/RCode/</code> &nbsp;·&nbsp; 2026-05-29</p>
+    <p>References: Lakens (2017) <em>Equivalence tests</em>; Field &amp; Welsh (2007) <em>Bootstrapping CIs</em>;
+       Cameron, Gelbach &amp; Miller (2008) <em>Bootstrap-based inference</em>;
+       Freedman &amp; Lane (1983) <em>Nonstochastic predictors</em>;
+       Olejnik &amp; Algina (2003) <em>Generalized η²</em>.</p>
+  </footer>
+
+</div>
+</body>
+</html>

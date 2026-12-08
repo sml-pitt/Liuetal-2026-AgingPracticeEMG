@@ -1,0 +1,10 @@
+{
+  "_comment": "Copy to config/paths.json (git-ignored) and edit. layout: 'portable' = downloaded data repository; 'legacy' = Sensorimotor Learning Lab server.",
+  "layout": "portable",
+  "dataRoot": "/path/to/Liuetal-2026-AgingPracticeEMG-data",
+  "outputRoot": "",
+  "labToolsRoot": "/path/to/labTools",
+  "rscript": "Rscript",
+  "legacyServerRoot": "",
+  "rLocalMirror": ""
+}

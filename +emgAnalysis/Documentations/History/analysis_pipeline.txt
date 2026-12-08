@@ -1,0 +1,181 @@
+ANALYSIS PIPELINE
+
+Question 1:
+1)	Is there an interaction in any of the 3 outcome measure? (Correct for 3 comparisons)
+1.a)	If yes, is the observed effect specific to A but not B, any specific to A but not C, any specific to A but not B and C? (Correct for 3 comparisons for A vs B, then correct for 3 comparisons for A vs C)
+1.b)	If no, is there a main effect of group, or main effect of session in any of the 3 outcome measures? (Correct for 3 comparisons for group, then correct for 3 comparisons for visit)
+1.b.1).	If no to 1) and yes to 1.b, is any observed main effect specific to A but not B, any specific to A but not C, any specific to A but not B and C (correct for 3 comparisons for group against B, then 3 comparisons for group against C, then 3 comparisons for visit against B, 3 comparisons for visit against C)
+
+Fit each model separately for the 3 outcomes: magnitude, reactive direction, contextual direction.
+Muscle is a random effect (1|muscle) in all models — no per-muscle correction needed.
+
+NOTE: Effect sizes are from the observed (non-permuted) model.
+      CIs via bootstrapping (accounts for non-normality and heterogeneity).
+      P-values via permutation testing (same reason).
+
+--------------------------------------------------------------------------------
+STEP 1  Primary — Condition A only
+--------------------------------------------------------------------------------
+Model:       y ~ visit * grp + (1|subject) + (1|muscle)
+Test:        visit x grp interaction
+Effect size: model coefficient (beta) for visit x grp from observed model
+CI:          bootstrap CI on beta and effect size  (resample subjects with replacement; 5000+ iterations)
+P-value:     permutation test on visit x grp
+             (permute visit labels within each subject)
+Return:      for each of the 3 outcome, p-value from permutation, bootstrapped CI for beta and effect size, observed beta, effect size, and p-value
+
+  Significant?    Yes -> Step 2       No -> Step 3
+
+--------------------------------------------------------------------------------
+STEP 2  Specificity control  (per outcome significant in Step 1)
+--------------------------------------------------------------------------------
+Model:       y ~ visit * grp * condition + (1|subject) + (1|muscle),  A = reference
+Permute:     condition labels within each subject  (5000+ permutations)
+
+P-values  (2, one-tailed — A has the largest absolute effect):
+  A > B:   p = proportion of permuted (|delta_A| - |delta_B|) >= observed
+  A > C:   p = proportion of permuted (|delta_A| - |delta_C|) >= observed
+  where delta = condition-specific visit x grp interaction from Model 2
+
+Effect sizes and betas (observed model, no CI):
+  delta_B:  condition-specific visit x grp interaction in B
+  delta_C:  condition-specific visit x grp interaction in C
+
+Return:      for each of the 3 outcome, 2 p-values from permutation, observed beta, effect size, and p-value for delta_B and delta_C
+
+Exploratory (uncorrected):  TOST on delta_B and delta_C
+
+--------------------------------------------------------------------------------
+STEP 3  Main effects  (per outcome NOT significant in Step 1)
+--------------------------------------------------------------------------------
+Model:       Step 1 model — no new fit needed
+Test:        main effect of grp;  main effect of visit
+Effect size: model coefficients (beta_grp, beta_visit) from observed model
+CI:          bootstrap CI on each beta and CI  (resample subjects; 5000+ iterations)
+	     reuse the bootstrapping and model fitting results from Step1 to improve performance. 
+P-value:     permutation test on each main effect
+             grp effect:   permute group labels between subjects
+             visit effect: permute visit labels within each subject
+	     reuse permutation routine from Step1 whenever possible to improve performance.
+Return:      for each of the 3 outcome and for each main effect, p-value from permutation, bootstrapped CI for beta and effect size, observed beta, effect size, and p-value
+
+  Either significant?    Yes -> Step 4       No -> Stop
+
+--------------------------------------------------------------------------------
+STEP 4  Specificity control  (per significant main effect from Step 3)
+--------------------------------------------------------------------------------
+Model:       Step 2 model — no new fit needed
+Permute:     condition labels within each subject  (5000+ permutations)
+
+P-values — condition x visit  (2 p-values, one-tailed):
+  A > B:   p = proportion of permuted (|session_A| - |session_B|) >= observed
+  A > C:   p = proportion of permuted (|session_A| - |session_C|) >= observed
+
+P-values — condition x grp  (2 p-values, one-tailed):
+  A > B:   p = proportion of permuted (|group_A| - |group_B|) >= observed
+  A > C:   p = proportion of permuted (|group_A| - |group_C|) >= observed
+
+  where session_X and group_X are condition-specific main effects from Model 2
+  Reuse permutation routine and model fitting results from step2 whenever possible to improve performance.
+
+Effect sizes and betas (observed model, no CI):
+  session_B, session_C:  condition-specific visit main effects in B and C
+  group_B, group_C:      condition-specific grp main effects in B and C
+
+Return:      for each of the 3 outcome and for each effect, 2 p-values from permutation, observed beta, effect size, and p-value for delta_B and delta_C
+
+Exploratory (uncorrected):  session_B, session_C, group_B, group_C
+
+================================================================================
+QUESTION 2 — PER MUSCLE   (Eq.3 / Eq.4 have NO muscle term; correct across muscles)
+================================================================================
+Repeat the Q1 logic for EACH of the 20 muscles, using:
+  Eq.3:  y ~ visit * grp + (1|subject)               (primary + main effects)
+  Eq.4:  y ~ visit * grp * condition + (1|subject)   (specificity)
+Same effect-size / bootstrap-CI / permutation requirements as Steps 1-4.
+The correction now ALSO accounts for the 20 muscles (this is the key difference).
+Q2 is independent of Q1 — do NOT correct across the two questions.
+
+Question 2:
+2)	What muscles show an interaction effect in any of the 3 outcome measure? (Correct for 3 * n_muscles comparisons)
+2.a)	If yes, is the observed effect specific to A but not B, any specific to A but not C, any specific to A but not B and C? (Correct for 3 * n_muscles comparisons for A vs B, then correct for 3 * n_muscles  comparisons for A vs C)
+2.b)	What muscles show no interaction but a main effect of group, or main effect of session in any of the 3 outcome measures? (Correct for 3 * n_muscles  comparisons for group, then 3 * n_muscles comparisons for visit)
+2.b.1).	If no to 1) and yes to 2.b, is any observed main effect specific to A but not B, any specific to A but not C, any specific to A but not B and C (correct for 3 * n_muscles comparisons for group against B, then 3 * n_muscles comparisons for group against C, then 3 * n_muscles comparisons for visit against B, 3 * n_muscles comparisons for visit against C)
+
+--------------------------------------------------------------------------------
+STEP 5  Primary — per muscle, Condition A only        (= Step 1, per muscle)
+--------------------------------------------------------------------------------
+Model (Eq.3): y ~ visit * grp + (1|subject)     [one model per muscle; condition A data only]
+Test:         visit x grp interaction
+Effect size:  beta for visit x grp from observed model  (per muscle)
+CI:           bootstrap CI on beta and effect size  (resample subjects; 5000+ iterations; per muscle)
+P-value:      permutation test on visit x grp  (permute visit within subject; per muscle)
+
+Tests:        20 muscles x 3 outcomes = 60 interaction tests
+Return:      for each of the 3 outcome and for each muscle, p-value from permutation, bootstrapped CI for beta and effect size, observed beta, effect size, and p-value
+
+  For each muscle:   Significant?   Yes -> Step 6     No -> Step 7
+
+--------------------------------------------------------------------------------
+STEP 6  Specificity control — per flagged muscle      (= Step 2, per muscle)
+--------------------------------------------------------------------------------
+Model (Eq.4): y ~ visit * grp * condition + (1|subject),  A = reference   [per muscle]
+Permute:      condition labels within each subject  (5000+ permutations; per muscle)
+
+P-values  (2 per muscle, one-tailed — A has the largest absolute effect):
+  A > B:   p = proportion of permuted (|delta_A| - |delta_B|) >= observed
+  A > C:   p = proportion of permuted (|delta_A| - |delta_C|) >= observed
+  where delta = condition-specific visit x grp interaction from Eq.4
+
+Effect sizes and betas (observed model, no CI):
+  delta_B:  condition-specific visit x grp interaction in B per muscle
+  delta_C:  condition-specific visit x grp interaction in C per muscle
+
+Return:      for each of the 3 outcome and for each muscle, 2 p-values from permutation, observed cond*group*visit beta, effect size, and p-value. Then observed group * visit beta, effect-size, and p-values for B and for C.
+
+Exploratory (uncorrected):  TOST on delta_B and delta_C  (per muscle)
+
+--------------------------------------------------------------------------------
+STEP 7  Main effects — per muscle without an interaction   (= Step 3, per muscle)
+--------------------------------------------------------------------------------
+Model (Eq.3): Step 5 model — no new fit needed
+Test:         main effect of grp;  main effect of visit  (per muscle)
+Effect size:  beta_grp, beta_visit from observed model  (per muscle)
+CI:           bootstrap CI on each beta  (resample subjects; per muscle)
+              reuse Step 5 bootstrap / model-fitting results to improve performance.
+P-value:      permutation test on each main effect  (per muscle)
+              grp:   permute group labels between subjects
+              visit: permute visit labels within each subject
+              reuse Step 5 permutation routine whenever possible to improve performance.
+
+Tests:        (muscles without an interaction) x 3 outcomes, separately for grp and visit
+Return:      for each of the 3 outcome and for each muscle, and for each main effect, p-value from permutation, bootstrapped CI for beta and effect size, observed beta, effect size, and p-value
+
+
+  For each muscle:   Either main effect significant?   Yes -> Step 8     No -> Stop
+
+--------------------------------------------------------------------------------
+STEP 8  Specificity control — per muscle with a main effect   (= Step 4, per muscle)
+--------------------------------------------------------------------------------
+Model (Eq.4): Step 6 model — no new fit needed
+Permute:      condition labels within each subject  (per muscle)
+              reuse Step 6 permutation routine whenever possible to improve performance.
+
+P-values — condition x visit  (2 per muscle, one-tailed):
+  A > B:   p = proportion of permuted (|session_A| - |session_B|) >= observed
+  A > C:   p = proportion of permuted (|session_A| - |session_C|) >= observed
+
+P-values — condition x grp  (2 per muscle, one-tailed):
+  A > B:   p = proportion of permuted (|group_A| - |group_B|) >= observed
+  A > C:   p = proportion of permuted (|group_A| - |group_C|) >= observed
+
+  where session_X and group_X are condition-specific main effects from Eq.4
+
+Effect sizes and betas (observed model, no CI):
+  session_B, session_C;   group_B, group_C   (per muscle)
+
+Return:      for each of the 3 outcome and for each muscle, 2x2 p-values from permutation (2 for condition*visit, 2 for condition*grp), observed cond * visit and cond * grp beta, effect size, and p-value. Observed group and visit main effect beta, effect size, and p-values for B, and for C.
+
+Exploratory (uncorrected):  TOST on session_B, session_C, group_B, group_C  (per muscle)
+
+

@@ -1,0 +1,133 @@
+  
+Show me your planned code change to fix these discrepancies. 
+
+  ---
+  Discrepancies: analysis_pipeline.txt vs. current code
+  
+  The "3 outcome measures" in the plan are magnitude (emgnorm), reactive direction
+  (coef_lowvif_x1react), and contextual direction (coef_lowvif_x2context)
+
+  Each item is tagged: [Structural] = a meaningful rearchitecture to implement, [Local] = a targeted logic or
+  parameter change.
+
+  ---
+  DISCREPANCY 1 — FDR correction dimension (across outcomes vs. across terms) [Structural]
+  
+  Plan: Q1 correction is applied across the 3 outcome measures for a single term type. Step 1 corrects 3
+  interaction p-values (one per outcome). Step 1.b corrects 3 group p-values, then separately 3 visit p-values,
+  only if interaction was not significant.
+
+  Code: The pipeline is called once per dataType (one outcome at a time, in an independent loop in
+  logR2wayMixedAnovaOutput.r). Within each call, BH-FDR is applied over the 3 terms {group, visit, group:visit}
+  within that single outcome — a completely different family. There is no point in the code where the 3 outcomes 
+  are ever seen together, so a cross-outcome correction cannot be applied at all under the current architecture.
+
+  Impact: The effective family size and which tests survive FDR differ between plan and code.
+
+  Action: this should be fixed according to the plan. 
+
+  ---
+  DISCREPANCY 2 — Specificity test: one-tailed absolute-magnitude contrast vs. two-tailed F on condition 
+  interaction [Structural]
+  
+  Plan (Steps 2, 4, 6, 8): Extract condition-specific effects (delta_A, delta_B, delta_C) from the 3-way model
+  and run a one-tailed test:
+
+  p = proportion of permuted (|delta_A| − |delta_B|) ≥ observed
+
+  This simultaneously tests direction (A > B) and magnitude (|·|). The TOST is explicitly labeled "Exploratory 
+  (uncorrected)" — it is not the primary specificity decision.
+
+  Code (run_pooled.R, run_per_muscle.R): Fits the 3-way model and tests the condition-interaction term
+  (group:visit:condition, group:condition, visit:condition) via Freedman-Lane — a standard two-tailed F-test.
+  This tests whether A and B differ; it does not test that A's effect is strictly larger. The TOST on the
+  comparator is given a prominent decision role rather than being exploratory.
+
+  Impact: The plan's primary specificity gate is missing; the TOST (which the plan labels exploratory) is
+  carrying that weight instead.
+
+  Action: this should be fixed according to the plan. The code should run the 3-way model, and test via permutation testing if (|delta_A| >= |delta_B|)
+  then test if (|delta_A| >= |delta_C|)
+
+  ---
+  DISCREPANCY 3 — Single 3-level condition model vs. two separate 2-level models [Structural]
+  
+  Plan: Step 2 shows condition ∈ {A, B, C}, A = reference — a single model with all three conditions, producing
+  one delta_A shared across both A-vs-B and A-vs-C contrasts. The third specificity question ("specific to A but
+  not B and C") falls naturally from this joint model.
+
+  Code: Fits two separate stacked models — Follow-up 1.2 uses A+B data (condition has 2 levels), Follow-up 1.3
+  uses A+C data (condition has 2 levels again). delta_A is re-estimated on a different data subset each time. The
+  joint "A but not B and C" inference is not computed.
+  
+  Note: For emgnorm, C_pooled_filepath = NULL, so a 3-level pooled model cannot be fit. The two-model split may
+  be necessary for that case.
+
+  Action: fix this according to the plan for reactive and contextual. Fit a 3-way model with 2 levels (A and B only) for emgnorm
+
+  ---
+  DISCREPANCY 4 — Main effects are tested simultaneously with the interaction, not sequentially [Local]
+  
+  Plan: Main effects (Step 3) are only tested if the interaction is NOT significant — they are a fallback, not a
+  parallel test. Steps 1 and 3 use the same model but are checked in strict sequence with separate correction
+  families (3 for interaction, then separately 3 for group, 3 for visit).
+
+  Code (run_2wayMixedAnova_pipeline.R lines 891–913): All three terms {group, visit, group:visit} are placed in
+  one BH family of 3 simultaneously. The hierarchy (interaction → main effects) is applied afterward to pick the
+  follow-up path, but the p-values and significance calls are joint. A borderline interaction p-value is
+  penalized differently under the two approaches.
+
+  Action: fix this according to the plan.
+
+  ---
+  DISCREPANCY 5 — Q2 FDR correction dimension [Structural]
+  
+  Plan (Q2): "Correct for 3 × n_muscles comparisons" for the interaction — meaning 3 outcomes × 20 muscles = 60
+  interaction p-values, corrected across all outcomes and muscles jointly.
+
+  Code: BH-FDR over 20 muscles × 3 terms = 60 tests within one outcome. Running the pipeline 3 times
+  independently does not produce a joint 60-test correction across outcomes.
+
+  Action: fix this according to the plan.
+
+  ---
+  DISCREPANCY 6 — Q2 specificity follow-up FDR [Structural]
+  
+  Plan (2.a): Specificity correction for per-muscle follow-ups is 3 × n_muscles comparisons for A vs B (one test
+  per outcome per muscle), and separately 3 × n_muscles for A vs C.
+
+  Code (run_2wayMixedAnova_pipeline.R lines 521–535): Within-stage BH-FDR over only the muscles with follow-up
+  terms within one outcome call. No cross-outcome correction.
+
+  Action: fix this according to the plan.
+
+  ---
+  DISCREPANCY 7 — Plan directs explicit reuse of permutation/bootstrap results [Local]
+  
+  Plan: Steps 3 and 4 say "reuse the bootstrapping and model fitting results from Step 1/2 to improve
+  performance." Steps 7 and 8 say the same for the per-muscle analog. This means the 2-way permutation from Step
+  1 covers both the interaction test (Step 1) and the main-effect tests (Step 3) in a single loop; the 3-way
+  permutation from Step 2 covers both interaction-specificity (Step 2) and main-effect-specificity (Step 4) in a
+  single loop.
+
+  Code: The 2-way permutation (run_pooled.R, run_per_muscle.R) does test all 3 terms in one loop — this part
+  matches the intent. However, the 3-way follow-up stages are run as independent pipeline calls per comparator,
+  not sharing a single permutation pass across both interaction-specificity and main-effect-specificity terms.
+
+  Action: Extract the multiple comparison logic out so that all models were run first with results saved, then we apply multiple comparison to get aggregated p-value tables (following the existing format) with 1 file for the main interaction, 1 file for main effect,  1 file for specifitiy results for interaction, and 1 file for main effect specificity results. So later on if I changed my mind on how multiple comparison should be done I don't need to refit all the models (time consuming) and can simply re-run the multiple comparison routine. In the p-value output files, add a column "passedGate" with values true/false to indicate rows that passed the gating so that we don't mistakenly read rows that didn't pass the gate (e.g., if interaction specificity is significant for a muscle, the corresponding rows in the main effect should have gated = false)
+  
+  ---
+  DISCREPANCY 8 — Effect sizes in specificity: no bootstrap CI in plan [Local]
+  
+  Plan (Steps 2, 4, 6, 8): "Effect sizes and betas (observed model, no CI)" — the specificity stage only reports
+  observed-model values.
+
+  Code: Follow-up stages correctly skip the cluster bootstrap (run_bootstrap = FALSE in both run_pooled.R and
+  run_per_muscle.R). This matches the plan. ✓ (No action needed — logging for completeness.)
+
+  Action: curently the observed beta, effectsize and p-values for the follow-up specificity models were not outputted. Add output files following the existing convention to get betas and effect size for group*visit in condition B, then in condition C.
+
+  ---
+
+
+

@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMG Analysis Pipeline — Technical Reference</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    color: #1a1a1a;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 32px 64px;
+    background: #fff;
+  }
+  h1 { font-size: 2em; border-bottom: 3px solid #2c5f8a; padding-bottom: .35em; margin-top: 0; color: #1a3a5c; }
+  h2 { font-size: 1.45em; border-bottom: 2px solid #c0d4e8; padding-bottom: .2em; margin-top: 2.4em; color: #1f4e79; }
+  h3 { font-size: 1.15em; margin-top: 1.8em; color: #2c5f8a; }
+  h4 { font-size: 1em; margin-top: 1.4em; color: #333; font-weight: 600; }
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.88em;
+    background: #f0f4f8;
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: #1a3a5c;
+  }
+  pre {
+    background: #f0f4f8;
+    border: 1px solid #c9d8e9;
+    border-radius: 5px;
+    padding: 14px 18px;
+    overflow-x: auto;
+    font-size: 0.84em;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1em 0 1.6em;
+    font-size: 0.92em;
+  }
+  th { background: #2c5f8a; color: #fff; padding: 8px 12px; text-align: left; }
+  td { padding: 7px 12px; border-bottom: 1px solid #dde6ef; vertical-align: top; }
+  tr:nth-child(even) td { background: #f6f9fc; }
+  .callout {
+    border-left: 4px solid #2c5f8a;
+    background: #eaf1f8;
+    padding: 10px 16px;
+    margin: 1.2em 0;
+    border-radius: 0 5px 5px 0;
+  }
+  .callout.warn { border-color: #c07000; background: #fff7e6; }
+  .callout.tip  { border-color: #27855c; background: #e8f5ee; }
+  .stage { display: inline-block; padding: 2px 9px; border-radius: 3px; font-weight: 700; font-size: 0.84em; letter-spacing: .02em; }
+  .stage-fit { background: #d1ecf1; color: #0c5460; }
+  .stage-mc  { background: #d4edda; color: #155724; }
+  .toc { background: #f6f9fc; border: 1px solid #c9d8e9; border-radius: 6px; padding: 14px 22px; margin: 1.5em 0 2em; }
+  .toc ol { margin: 0; padding-left: 1.4em; }
+  .toc ol ol { margin: .2em 0 0; }
+  .toc li { margin: .3em 0; }
+  .toc a { color: #2c5f8a; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .file-tag { display: inline-block; font-family: monospace; background: #1a3a5c; color: #e8f0f8; padding: 1px 7px; border-radius: 3px; font-size: 0.82em; }
+  ul li, ol li { margin: .3em 0; }
+  hr { border: none; border-top: 1px solid #dde6ef; margin: 2.5em 0; }
+  .mono { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+</style>
+</head>
+<body>
+
+<h1>EMG Analysis Pipeline — Technical Reference</h1>
+
+<p><em>Generated 2026-05-30 from source code. Covers:</em><br>
+<span class="file-tag">logR2wayMixedAnovaOutput.r</span>
+<span class="file-tag">run_2wayMixedAnova_pipeline.R</span>
+<span class="file-tag">run_pooled.R</span>
+<span class="file-tag">run_per_muscle.R</span>
+<span class="file-tag">anova_helpers.R</span>
+<span class="file-tag">run_multipleComparison.R</span></p>
+
+<div class="toc">
+<strong>Contents</strong>
+<ol>
+  <li><a href="#overview">Pipeline Overview</a></li>
+  <li><a href="#design">Experimental Design &amp; Data Structure</a></li>
+  <li><a href="#two-stage">Two-Stage Architecture</a></li>
+  <li><a href="#stage-fit">Stage FIT: Model Fitting</a>
+    <ol>
+      <li><a href="#q1">Q1 — Pooled 2-way Model</a></li>
+      <li><a href="#q2">Q2 — Per-muscle 2-way Model</a></li>
+      <li><a href="#fu1">Follow-up 1 — Pooled Specificity</a></li>
+      <li><a href="#fu2">Follow-up 2 — Per-muscle Specificity</a></li>
+      <li><a href="#null-b">Handling absent comparators (B = NULL or C = NULL)</a></li>
+    </ol>
+  </li>
+  <li><a href="#permutation">Permutation Testing &amp; Exchangeable Units</a></li>
+  <li><a href="#mc">Stage MC: Multiple Comparison Correction</a></li>
+  <li><a href="#es">Effect Sizes &amp; Bootstrap</a></li>
+  <li><a href="#sensitivity">Sensitivity Analyses</a></li>
+  <li><a href="#outputs">Output File Reference</a></li>
+  <li><a href="#helpers">Helper Function Reference</a></li>
+  <li><a href="#decisions">Key Design Decisions</a></li>
+</ol>
+</div>
+
+
+<!-- ================================================================ -->
+<h2 id="overview">1. Pipeline Overview</h2>
+
+<p>This pipeline tests whether EMG metrics during the <strong>Adaptation</strong> epoch (Condition A) show group differences, visit-to-visit changes, or a group-by-visit interaction, and whether any detected effect is <em>specific</em> to Adaptation relative to control epochs.</p>
+
+<p>Three outcome variables are corrected together as a single cross-outcome family:</p>
+<table>
+<tr><th>Label</th><th>Description</th></tr>
+<tr><td><code>emgnorm</code></td><td>Composite bilateral EMG normalization measure (column "alms")</td></tr>
+<tr><td><code>coef_lowvif_x1react</code></td><td>Low-VIF regression coefficient for the reaction-context predictor (x1react)</td></tr>
+<tr><td><code>coef_lowvif_x2context</code></td><td>Low-VIF regression coefficient for the movement-context predictor (x2context)</td></tr>
+</table>
+
+<p>The analysis is split into two stages that can run independently:</p>
+<ul>
+  <li><span class="stage stage-fit">STAGE FIT</span> — fits all models and writes raw permutation p-values to CSV. <em>No FDR correction here.</em></li>
+  <li><span class="stage stage-mc">STAGE MC</span> — reads those raw CSVs and applies Benjamini-Hochberg FDR. Re-runnable without any refitting.</li>
+</ul>
+
+
+<!-- ================================================================ -->
+<h2 id="design">2. Experimental Design &amp; Data Structure</h2>
+
+<h3>Conditions</h3>
+<table>
+<tr><th>Label</th><th>Epoch</th><th>Role</th></tr>
+<tr><td><strong>A</strong></td><td>Adaptation (epochs 6–10)</td><td>Primary condition of interest</td></tr>
+<tr><td><strong>B</strong></td><td>TMBase</td><td>1st null/control comparator</td></tr>
+<tr><td><strong>C</strong></td><td>RefBaseByLegSpeed</td><td>2nd null/control comparator</td></tr>
+</table>
+
+<h3>Design factors</h3>
+<table>
+<tr><th>Factor</th><th>Type</th><th>Levels</th></tr>
+<tr><td><code>group</code></td><td>Between-subjects</td><td>2 (e.g. YA vs OA)</td></tr>
+<tr><td><code>visit</code></td><td>Within-subjects</td><td>2 (e.g. Day 1 vs Day 2)</td></tr>
+<tr><td><code>muscle</code></td><td>Random effect (pooled models only)</td><td>k muscles (varies by outcome)</td></tr>
+<tr><td><code>condition</code></td><td>Within-subjects (specificity models only)</td><td>2 (A+B) or 3 (A+B+C)</td></tr>
+</table>
+
+<h3>Data file conventions</h3>
+<p>Input files are <strong>wide-format CSVs</strong>: three metadata columns (<code>group</code>, <code>visit</code>, <code>subID</code>) followed by one column per muscle. The pipeline pivots to long format via <code>.pivot_wide_to_long()</code>, producing a <code>muscle</code> column and a <code>data</code> column.</p>
+
+<p><strong>emgnorm special case:</strong> The pooled-A input is a single-column composite (<code>alms</code>); pooled-B is the matching composite from TMBase (<code>avgNormBothLegs</code>, renamed to match A on load). The pooled model therefore has no muscle random effect. Per-muscle files are ordinary wide CSVs for both A and B.</p>
+
+<div class="callout">
+<strong>Unbiased vs. biased data path.</strong>
+<code>useUnbiasedData = TRUE</code> (default, analysis plan) reads from <code>anova_RmBiasTMBase_Adaptation6_10/</code> with filename suffix <code>unbiasedByTMBase_</code>. The biased sensitivity path uses <code>anova_biasedData_Adaptation6_10/</code> with no suffix. When biased, <code>n_boot</code> and <code>n_perm</code> are forced to 3 (observed model only, no resampling).
+</div>
+
+<h3>Which outcomes get which comparators</h3>
+<table>
+<tr><th>Outcome</th><th>B pooled</th><th>B per-muscle</th><th>C pooled</th><th>C per-muscle</th></tr>
+<tr><td><code>emgnorm</code></td><td>TMBase composite</td><td>TMBase byMs</td><td>—</td><td>RefBaseByLegSpeed byMs</td></tr>
+<tr><td><code>coef_lowvif_x1react</code></td><td>TMBase byMs</td><td>TMBase byMs</td><td>RefBase byMs</td><td>RefBase byMs</td></tr>
+<tr><td><code>coef_lowvif_x2context</code></td><td>TMBase byMs</td><td>TMBase byMs</td><td>RefBase byMs</td><td>RefBase byMs</td></tr>
+<tr><td><code>R2</code>, <code>coef_all_*</code></td><td>—</td><td>—</td><td>—</td><td>— (sensitivity cases; no specificity follow-up)</td></tr>
+</table>
+
+
+<!-- ================================================================ -->
+<h2 id="two-stage">3. Two-Stage Architecture</h2>
+
+<pre><code>logR2wayMixedAnovaOutput.r                         [entry point / wrapper]
+ |
+ |-- resolve_case_paths()   maps each outcome name to file paths
+ |
+ |-- for each outcome in dataToComputeList:
+ |     run_2wayMixedAnova_pipeline()               [STAGE FIT]
+ |       |-- .run_pooled()             Q1: pooled 2-way model in A
+ |       |-- .run_per_muscle()         Q2: per-muscle 2-way, once per muscle
+ |       |-- .run_pooled_spec()        Follow-up 1: pooled specificity (unconditional)
+ |       `-- .run_per_muscle_spec()    Follow-up 2: per-muscle specificity (unconditional)
+ |
+ `-- run_multipleComparison.R  (sourced after loop)  [STAGE MC]
+       .run_multiple_comparison()
+         reads raw *_perm_*.csv and *_spec_contrast_*.csv
+         applies BH FDR across outcomes (and muscles for Q2)
+         writes r_mc_*.csv tables</code></pre>
+
+<div class="callout tip">
+<strong>The key architectural decision:</strong> STAGE FIT writes raw permutation p-values to disk and stops. It does <em>not</em> apply FDR and does <em>not</em> gate the specificity models on any significance result — all follow-ups run unconditionally. This means you can change the correction rule (method, alpha, family definition) and re-run <code>run_multipleComparison.R</code> alone, in seconds, without touching any model fit.
+</div>
+
+
+<!-- ================================================================ -->
+<h2 id="stage-fit">4. Stage FIT: Model Fitting</h2>
+
+<p>Entry point: <span class="file-tag">run_2wayMixedAnova_pipeline.R</span>, function <code>run_2wayMixedAnova_pipeline()</code>. Loads inputs and runs four sub-stages in sequence.</p>
+
+<!-- ------------------------------------------------------------ -->
+<h3 id="q1">4.1 Q1 — Pooled 2-way Model &nbsp;<span class="file-tag">run_pooled.R</span></h3>
+
+<p><strong>Question:</strong> Is there a group effect, visit effect, or group×visit interaction, pooling across all muscles in Condition A?</p>
+
+<h4>Formulae</h4>
+<table>
+<tr><th>Case</th><th>Formula</th></tr>
+<tr><td>Standard (<code>coef_lowvif_*</code>)</td><td><code>data ~ group * visit + (1|subID) + (1|muscle)</code></td></tr>
+<tr><td>emgnorm</td><td><code>data ~ group * visit + (1|subID)</code></td></tr>
+</table>
+<p>Fitted with REML=TRUE. Optimizer: BOBYQA, maxfun=500,000.</p>
+
+<h4>What .run_pooled() produces</h4>
+<ul>
+  <li>Observed betas: Estimate, SE, Satterthwaite df, t, p-value, Wald 95% CI</li>
+  <li>Observed effect sizes: partial η², generalized η², partial ω², Cohen's f (95% CI each)</li>
+  <li>Cluster bootstrap summaries: mean, SE, 2.5%–97.5% CI for betas and all four ES families</li>
+  <li>Freedman-Lane permutation p-values for <code>group</code>, <code>visit</code>, <code>group:visit</code></li>
+  <li>Assumption diagnostics (Shapiro-Wilk, Bartlett, per-cell breakdown, violation-driver summary, PNG figure)</li>
+  <li>Sensitivity: RE-structure ladder + varPerCell (when <code>run_sensitivity = TRUE</code>)</li>
+</ul>
+<p>The raw permutation table <code>r_q1_pooled_perm_&lt;dataType&gt;.csv</code> is the primary input STAGE MC reads for Q1.</p>
+
+<!-- ------------------------------------------------------------ -->
+<h3 id="q2">4.2 Q2 — Per-muscle 2-way Model &nbsp;<span class="file-tag">run_per_muscle.R</span></h3>
+
+<p><strong>Question:</strong> Which individual muscles show a group effect, visit effect, or interaction in Condition A?</p>
+
+<h4>Formula (one model per muscle)</h4>
+<pre><code>data ~ group * visit + (1 | subID)</code></pre>
+<p>The pipeline loops over every muscle column in the Condition A wide-format CSV and calls <code>.run_per_muscle()</code> for each.</p>
+
+<h4>Permutation strategy</h4>
+<p><strong>Primary:</strong> <code>permuco::aovperm</code> with <code>Error(subID/visit)</code> strata — handles the within-subject structure via its internal Freedman-Lane implementation.<br>
+<strong>Fallback:</strong> Manual <code>.perm_freedman_lane()</code> when aovperm fails.</p>
+
+<p>Raw per-muscle permutation tables <code>r_per_muscle_2way_perm_&lt;dataType&gt;_&lt;muscle&gt;.csv</code> feed the Q2 BH family in STAGE MC.</p>
+
+<!-- ------------------------------------------------------------ -->
+<h3 id="fu1">4.3 Follow-up 1 — Pooled Specificity</h3>
+
+<p><strong>Question:</strong> Is the effect in Condition A larger (in absolute terms) than in the null comparator conditions?</p>
+
+<p>Runs <strong>unconditionally</strong> for every outcome that has comparator data. The FDR gate that previously gated this step has been moved entirely to STAGE MC.</p>
+
+<h4>Model: one joint 3-level model on stacked A + comparators</h4>
+<p>Rather than fitting separate A-vs-B and A-vs-C models, all conditions are stacked into one long data frame with a <code>condition</code> factor (reference = A). A single model is fit:</p>
+<pre><code>data ~ group * visit * condition + (1|subID) [+ (1|muscle)]</code></pre>
+<p>One model means delta_A is estimated once and shared across all comparators, improving efficiency and avoiding double-counting Condition A observations.</p>
+
+<h4>Directional specificity statistic T</h4>
+<p>For each target term and each present comparator X:</p>
+<pre><code>T = |delta_A| - |delta_X|</code></pre>
+<p>where delta is the relevant treatment-contrast fixed-effect coefficient read off the 3-level model fit:</p>
+<ul>
+  <li>Target <code>group:visit:condition</code> → delta = the group×visit coefficient within each condition</li>
+  <li>Target <code>visit:condition</code> → delta = the visit main-effect coefficient within each condition</li>
+  <li>Target <code>group:condition</code> → delta = the group main-effect coefficient within each condition</li>
+</ul>
+<p>T > 0 means Condition A has a larger absolute effect than X. Because group and visit are both 2-level (asserted by <code>.assert_2x2_design()</code>), each delta is a scalar and |·| = abs(). Coefficient names are level-suffixed by R's treatment contrasts (e.g. <code>group2:visit2:conditionB</code>); they are discovered dynamically from fixef() by <code>.delta_from_fixef()</code>.</p>
+
+<h4>Within-X observed quantities ("D8")</h4>
+
+<p>To characterise the effect <em>within</em> each comparator condition X, the same 3-level formula and the same stacked dataset are used, but the reference level of the <code>condition</code> factor is changed from A to X before refitting:</p>
+
+<pre><code># pooled:    F3 = "data ~ group * visit * condition + (1|subID) [+ (1|muscle)]"
+# per-muscle F3 = "data ~ group * visit * condition + (1|subID)"
+
+dXrel          &lt;- long_ABC                                 # full stacked data unchanged
+dXrel$condition &lt;- stats::relevel(factor(dXrel$condition), ref = X)
+mXrel          &lt;- lmer(as.formula(F3), data = dXrel,
+                        REML = TRUE,
+                        control = lmerControl(optimizer = "bobyqa",
+                                              optCtrl = list(maxfun = 5e5)))</code></pre>
+
+<p>Everything else — formula structure, random-effects specification, dataset rows, REML flag, optimizer — is <strong>identical</strong> to the omnibus (ref = A) fit. Only the factor-level ordering of <code>condition</code> changes.</p>
+
+<h5>Why releveling changes the interpretation of the bare coefficients</h5>
+
+<p>R's treatment-contrast encoding ties every coefficient's interpretation to the reference level of the factor. When condition reference = X:</p>
+
+<table>
+<tr><th>Coefficient</th><th>Meaning (condition ref = X)</th></tr>
+<tr><td><code>(Intercept)</code></td><td>Grand mean in condition X</td></tr>
+<tr><td><code>group&lt;level&gt;</code> (bare, e.g. <code>group2</code>)</td><td>Group main effect <em>within condition X</em> — how much the non-reference group differs from the reference group, averaged over visits, in condition X</td></tr>
+<tr><td><code>visit&lt;level&gt;</code> (bare, e.g. <code>visit2</code>)</td><td>Visit main effect <em>within condition X</em> — how much visit 2 differs from visit 1, averaged over groups, in condition X</td></tr>
+<tr><td><code>group&lt;level&gt;:visit&lt;level&gt;</code> (bare, e.g. <code>group2:visit2</code>)</td><td>Group×visit interaction <em>within condition X</em> — whether the visit effect differs between the two groups, in condition X</td></tr>
+<tr><td><code>conditionA</code></td><td>How condition A's mean differs from condition X (the intercept shift going from X to A)</td></tr>
+<tr><td><code>group&lt;level&gt;:conditionA</code></td><td>How the group main effect in condition A differs from condition X</td></tr>
+<tr><td><code>visit&lt;level&gt;:conditionA</code></td><td>How the visit main effect in condition A differs from condition X</td></tr>
+<tr><td><code>group&lt;level&gt;:visit&lt;level&gt;:conditionA</code></td><td>How the group×visit interaction in condition A differs from condition X</td></tr>
+</table>
+
+<p>The bare group / visit / group:visit rows are exactly what we want to characterise the comparator's own effect. The code extracts them by pattern-matching the coefficient names from <code>fixef(mXrel)</code>:</p>
+<ul>
+  <li><code>g_main</code> = names matching <code>^group[^:]*$</code> (exactly one non-reference group coefficient)</li>
+  <li><code>v_main</code> = names matching <code>^visit[^:]*$</code></li>
+  <li><code>gv_int</code> = names matching <code>^group[^:]*:visit[^:]*$</code></li>
+</ul>
+
+<p>These rows are extracted from the full <code>.extract_obs_tables(mXrel)</code> output, which provides: Estimate, SE, Satterthwaite df, t-value, p-value, Wald 95% CI (betas file) and partial η²<sub>p</sub>, ω²<sub>p</sub>, Cohen's f for <code>group</code>, <code>visit</code>, <code>group:visit</code> (effects file). Two additional columns are appended:</p>
+<ul>
+  <li><code>effect</code> — standardised term label (<code>"group"</code>, <code>"visit"</code>, or <code>"group:visit"</code>), because the raw <code>Term</code> is level-suffixed (e.g. <code>group2:visit2</code>)</li>
+  <li><code>within</code> — the comparator label (e.g. <code>"B"</code>), indicating which condition was used as reference for this row</li>
+</ul>
+
+<p>Rows for all comparators are stacked into a single file per outcome (pooled) or per outcome × muscle (per-muscle):</p>
+<ul>
+  <li><code>r_followup_1_pooled_spec_within_betas_&lt;dt&gt;.csv</code></li>
+  <li><code>r_followup_1_pooled_spec_within_effects_&lt;dt&gt;.csv</code></li>
+</ul>
+
+<div class="callout">
+<strong>No permutation, no bootstrap.</strong> The within-X fit is observed-only (REML = TRUE on the original data). It is a descriptive characterisation of the comparator's effect, not an additional inferential test. The inferential test for specificity is the Freedman-Lane permutation p-value (p_onetailed) from <code>.perm_condition_specificity()</code>.
+</div>
+
+<h5>Why not fit a simple 2-way model on X-only data instead?</h5>
+
+<p>An alternative approach would be to fit <code>data ~ group * visit + (1|subID)</code> using only the rows belonging to Condition X — no stacked data, no condition factor at all. The two approaches differ in three ways:</p>
+
+<table>
+<tr><th></th><th>3-level model, releveled to ref = X (current)</th><th>2-way model on X-only data</th></tr>
+<tr>
+  <td><strong>Fixed-effect point estimates</strong></td>
+  <td colspan="2">Identical in a balanced design. The cell means of group × visit within condition X are the same regardless of whether the model knows about conditions A and C. Both approaches recover the same Estimate values for group, visit, and group:visit.</td>
+</tr>
+<tr>
+  <td><strong>Variance component estimates (σ²<sub>subject</sub>, σ²<sub>residual</sub>)</strong></td>
+  <td>Estimated from <em>all conditions' data</em> combined (pooled across A, B, C). More data → more efficient estimates. Assumes a <em>common residual variance</em> across conditions (implicit homoscedasticity).</td>
+  <td>Estimated from X-only data. Less efficient, but does not impose the pooled-σ² assumption — honest about residual variance within X alone.</td>
+</tr>
+<tr>
+  <td><strong>Standard errors, Satterthwaite df, t-statistics, p-values, effect sizes</strong></td>
+  <td>Reflect the pooled variance component estimates. Tighter SEs when the pooled σ² assumption holds; potentially misleading when conditions have genuinely different variances.</td>
+  <td>Reflect X-only variance components. Wider SEs from fewer observations, but free of cross-condition pooling assumptions.</td>
+</tr>
+<tr>
+  <td><strong>Conceptual framing</strong></td>
+  <td>"What is the within-X effect as viewed by the same model that ran the specificity test?" Delta_X in the permutation test = b["g:v"] in the ref=X refit — the same quantity, just a different reference level.</td>
+  <td>"What is the effect in X treated as a standalone dataset, independent of A and C?"</td>
+</tr>
+</table>
+
+<p>The 3-level releveled approach was chosen for three reasons:</p>
+
+<ol>
+  <li><strong>The within-X effect IS delta_X.</strong> The permutation test computes T_obs using delta_X = b["g:v"] + b["g:v:conditionX"] from the ref=A omnibus fit. When the condition factor is releveled to ref=X, that same quantity appears directly as the bare b["g:v"] coefficient. The D8 output is therefore reading the same parameter that the specificity test operated on — a different reference level, not a different model.</li>
+
+  <li><strong>Consistency with the permutation framework.</strong> The permutation null distributions were generated by refitting the 3-level model under sign-flipped data from the stacked A + X [+ C] dataset. Reporting the within-X effect from the same model family keeps the observed-data description and the permutation-derived p-value directly comparable. A separate X-only model would use different variance component estimates and produce slightly different t-statistics and effect sizes — not wrong, but harder to reconcile with the permutation results.</li>
+
+  <li><strong>The pooled σ² assumption is also made by the permutation test.</strong> The permutation refits all used the same 3-level model formula on the full stacked data. The within-X releveled fit makes the same homoscedasticity assumption as those refits, so the D8 output is self-consistent with the test it accompanies.</li>
+</ol>
+
+<div class="callout warn">
+<strong>When the two approaches would give noticeably different SEs.</strong>
+The 3-level releveled approach pools residual variance across conditions. If Condition X has substantially higher or lower residual variance than Condition A (e.g. the comparator has a very different signal-to-noise ratio), the pooled σ² will be pulled toward the larger variance, widening SEs for the X effect relative to what an X-only model would give. In that case the X-only 2-way model gives a more honest estimate of X's precision. The sensitivity varPerCell fit (<code>nlme::lme</code> with <code>varIdent</code>) in the main analysis addresses this concern for the Q1/Q2 tests; there is no analogous heteroscedastic sensitivity run for the D8 within-X output.
+</div>
+
+<p>Note that the exploratory TOST in the same follow-up stage takes the opposite approach: it fits <code>data ~ group * visit + (1|subID)</code> on X-only data (the 2-way model). This is intentional — the TOST asks a standalone question ("is the effect in X equivalent to zero, judged on X's own merits?") rather than characterising X within the joint specificity model. The two outputs answer different questions and should not be expected to give identical p-values or effect sizes.</p>
+
+<h4>Omnibus 3-way fit (ref = A)</h4>
+
+<p>A complementary observed-only fit of the same formula on the same stacked dataset, but retaining the <strong>original condition factor ordering</strong> (reference = A, as produced by <code>.stack_ABC()</code>):</p>
+
+<pre><code># condition factor ordered as c("A", "B") or c("A", "B", "C") — ref = A
+m_ref_omni &lt;- lmer(as.formula(F3), data = long_ABC,
+                    REML = TRUE,
+                    control = lmerControl(optimizer = "bobyqa",
+                                          optCtrl = list(maxfun = 5e5)))</code></pre>
+
+<p>When condition reference = A, the bare group / visit / group:visit coefficients are the effects <em>in Condition A</em>, and the condition-interaction terms show how each comparator deviates from A. All coefficient rows and all term effect sizes are written (not filtered), with a <code>condition_ref = "A"</code> provenance column added:</p>
+<ul>
+  <li><code>r_followup_1_pooled_spec_omnibus_betas_&lt;dt&gt;.csv</code> — full fixef() table: Estimate, SE, df, t, p, Wald CI for every term including condition main effects and all condition interactions</li>
+  <li><code>r_followup_1_pooled_spec_omnibus_effects_&lt;dt&gt;.csv</code> — partial η²<sub>p</sub>, η²<sub>G</sub>, ω²<sub>p</sub>, Cohen's f for every ANOVA term</li>
+</ul>
+
+<h5>Omnibus vs. within-X: what each provides</h5>
+
+<table>
+<tr><th></th><th>Omnibus (ref = A)</th><th>Within-X (ref = X, one fit per comparator)</th></tr>
+<tr>
+  <td>Bare group / visit / G×V</td>
+  <td>Effects <strong>in Condition A</strong></td>
+  <td>Effects <strong>in Condition X</strong></td>
+</tr>
+<tr>
+  <td>Condition-interaction terms</td>
+  <td>Written (e.g. <code>group2:conditionB</code> = how the group effect changes from A to B)</td>
+  <td>Not extracted (present in fixef but discarded; the within-X bare coefficients are sufficient)</td>
+</tr>
+<tr>
+  <td>Number of model fits</td>
+  <td>1</td>
+  <td>1 per comparator (B only, or B and C)</td>
+</tr>
+<tr>
+  <td>Purpose</td>
+  <td>Full model transparency; all condition-specific deviations visible in one table; serves as the source for delta_A / delta_X in <code>.delta_from_fixef()</code></td>
+  <td>Directly describes the comparator's own effect size and significance without needing to add condition-interaction offsets</td>
+</tr>
+</table>
+
+<h4>Exploratory TOST (equivalence in comparator)</h4>
+<p>For each comparator, a bootstrap TOST checks whether the upper 90th percentile of the bootstrap partial η²<sub>p</sub> distribution falls below SESOI = 0.01. Labeled exploratory; not part of the main gate. Written as <code>r_followup_1_tost_pooled_*</code>.</p>
+
+<!-- ------------------------------------------------------------ -->
+<h3 id="fu2">4.4 Follow-up 2 — Per-muscle Specificity</h3>
+
+<p>Mirrors Follow-up 1 exactly, but applied independently to each muscle in the <strong>common muscle set</strong> — the intersection of muscles present in Condition A and all present comparators (A ∩ B [∩ C]). Muscles absent from any comparator are silently skipped.</p>
+
+<h4>Data construction (per muscle)</h4>
+<p>For each muscle <code>mn</code>, a per-muscle stacked long frame is built from the wide-format CSVs:</p>
+<pre><code># for muscle mn:
+dA = rows from Condition A wide CSV, column mn → renamed "data", condition = "A"
+dB = rows from Condition B wide CSV, column mn → renamed "data", condition = "B"
+[dC = rows from Condition C wide CSV, column mn → renamed "data", condition = "C"]
+
+d_stack = rbind(dA, dB [, dC])
+d_stack$condition = factor(..., levels = c("A", "B" [, "C"]))   # ref = A</code></pre>
+<p>Each subject therefore appears once per condition (within-subject across A, B [, C]) for that muscle only.</p>
+
+<h4>Models fitted per muscle</h4>
+<p>Three distinct fits are run for each muscle, in the same pattern as the pooled stage:</p>
+
+<p><strong>1. Permutation model (directional specificity contrast)</strong></p>
+
+<h5>Why aovperm is not used here</h5>
+
+<p>The Q2 <em>main</em> question (2-way model in Condition A) uses <code>permuco::aovperm</code> as its primary permutation method because aovperm handles <code>Error(subID/visit)</code> efficiently and only needs to return an omnibus F-statistic. The per-muscle specificity contrast cannot use aovperm because:</p>
+<ul>
+  <li>aovperm returns an omnibus F for <code>group:visit:condition</code> — a single p-value for "is any interaction present?" This is a two-sided, non-directional test that cannot distinguish whether Condition A's effect is larger or smaller than the comparator's.</li>
+  <li>The directional statistic T = |delta_A| − |delta_X| requires extracting specific fixed-effect coefficients from a fitted <code>lmer</code> object via <code>fixef()</code>. aovperm does not expose individual fixed-effect estimates from each permutation refit — it only returns the permuted F distribution.</li>
+</ul>
+<p>The per-muscle specificity therefore uses <code>.perm_condition_specificity()</code> exclusively, which works via <code>lmer</code> refits and reads T off <code>fixef()</code> at each permutation iteration — the same function as the pooled specificity.</p>
+
+<h5>Full model and reduced models</h5>
+
+<pre><code># Full model (per muscle, no muscle RE)
+F3 = "data ~ group * visit * condition + (1 | subID)"
+
+# Three reduced models — each drops ONE target condition-interaction term
+# while keeping condition main effect and all lower-order condition interactions:
+"group:condition"       → "data ~ group * visit + visit * condition + (1 | subID)"
+"visit:condition"       → "data ~ group * visit + group * condition + (1 | subID)"
+"group:visit:condition" → "data ~ group * visit + group * condition + visit * condition + (1 | subID)"
+
+# Optimizer: BOBYQA, maxfun = 500,000
+# REML = TRUE for the observed full-model fit; REML = FALSE for every permutation refit</code></pre>
+
+<h5>Permutation loop (within-subject sign-flip, same as pooled)</h5>
+
+<p>For each of the three target condition-interaction terms, the Freedman-Lane procedure is:</p>
+<ol>
+  <li>Fit the matching reduced model on <code>d_stack</code> (REML = FALSE). Extract its fitted values and residuals.</li>
+  <li>For each permutation iteration <em>p</em> = 1 … n_perm:
+    <ul>
+      <li>For each subject: independently flip the sign of <em>all</em> that subject's residuals with probability 0.5.</li>
+      <li>Construct permuted response: <code>fitted(reduced) + sign-flipped residuals</code>.</li>
+      <li>Refit the full model on the permuted data (REML = FALSE).</li>
+      <li>Extract T<sub>null</sub>[p] = <code>.delta_from_fixef(fixef(refit), target_term, comparator)</code> for every comparator present (B and/or C) in the same refit.</li>
+    </ul>
+  </li>
+  <li>Collect valid (non-NA) T<sub>null</sub> values into a vector of length n_eff.</li>
+</ol>
+
+<p>The exchangeable unit is <em>all observations belonging to one subject across all conditions and visits</em>, flipped as a single block. Because condition is within-subject (each subject appears in A, B, and C), sign-flipping all of a subject's residuals together preserves the within-subject correlation across conditions and visits simultaneously.</p>
+
+<h5>T_obs and p_onetailed computation</h5>
+
+<p>T_obs is computed from the observed full-model fit (REML = TRUE) using the same <code>.delta_from_fixef()</code> logic as the pooled case (see the coefficient table in Section 4.3). For each (target term, comparator X) pair:</p>
+
+<table>
+<tr><th>Target term</th><th>T_obs = |delta_A| − |delta_X| (per-muscle formulation)</th></tr>
+<tr>
+  <td><code>group:visit:condition</code></td>
+  <td><code>|b["g:v"]| − |b["g:v"] + b["g:v:conditionX"]|</code><br>where <code>g:v</code> = the level-suffixed G×V coefficient in the per-muscle fixef()</td>
+</tr>
+<tr>
+  <td><code>visit:condition</code></td>
+  <td><code>|b["v"]| − |b["v"] + b["v:conditionX"]|</code></td>
+</tr>
+<tr>
+  <td><code>group:condition</code></td>
+  <td><code>|b["g"]| − |b["g"] + b["g:conditionX"]|</code></td>
+</tr>
+</table>
+
+<p>One-tailed p-value (identical formula to pooled case):</p>
+<pre><code>p_onetailed = ( #{T_null ≥ T_obs} + 1 ) / ( n_eff + 1 )</code></pre>
+
+<p>A single permutation loop (one sign-flip per iteration) serves all comparators simultaneously: T is computed for B and C from the same permuted refit's fixef(), so the null distributions for A-vs-B and A-vs-C are built in one pass per reduced model.</p>
+
+<h5>Seed offset</h5>
+<p>Each muscle uses an independent random stream: <code>set.seed(seed + j)</code> where <em>j</em> is the muscle's index in the common-muscle loop. This makes per-muscle results reproducible and independent of the order in which muscles are processed.</p>
+
+<p>Writes: <code>r_followup_2_spec_contrast_&lt;dt&gt;_&lt;muscle&gt;.csv</code> — one row per (target term, comparator), columns: Term, comparator, T_obs, p_onetailed, n_perm_eff.</p>
+
+<p><strong>2. Omnibus observed fit (condition ref = A)</strong></p>
+<pre><code>m_ref_omni = lmer(F3, data = d_stack, REML = TRUE,
+                   control = lmerControl(optimizer="bobyqa", optCtrl=list(maxfun=5e5)))</code></pre>
+<p>Same formula, same data, condition factor as constructed (ref = A). All coefficient rows and effect sizes are written with <code>condition_ref = "A"</code> and <code>muscle = mn</code>:<br>
+<code>r_followup_2_spec_omnibus_betas_&lt;dt&gt;_&lt;muscle&gt;.csv</code> and <code>r_followup_2_spec_omnibus_effects_&lt;dt&gt;_&lt;muscle&gt;.csv</code>.</p>
+
+<p><strong>3. Within-X observed fits (condition ref = X, one per comparator)</strong></p>
+<pre><code># for each comparator X in {B [, C]}:
+drel = d_stack
+drel$condition = stats::relevel(drel$condition, ref = X)
+mrel = lmer(F3, data = drel, REML = TRUE,
+             control = lmerControl(optimizer="bobyqa", optCtrl=list(maxfun=5e5)))</code></pre>
+<p>Identical to the pooled within-X logic. The bare group, visit, and group:visit coefficients (patterns <code>^group[^:]*$</code>, <code>^visit[^:]*$</code>, <code>^group[^:]*:visit[^:]*$</code>) are extracted, given <code>effect</code> and <code>within</code> columns, and written:<br>
+<code>r_followup_2_spec_within_betas_&lt;dt&gt;_&lt;muscle&gt;.csv</code> and <code>r_followup_2_spec_within_effects_&lt;dt&gt;_&lt;muscle&gt;.csv</code>.</p>
+
+<p>A per-comparator TOST is also run on the comparator data for that muscle (using the 2-way formula <code>data ~ group * visit + (1|subID)</code>, not the 3-way) and an aggregated roll-up written as <code>r_followup_2_tost_per_muscle_&lt;dt&gt;.csv</code>.</p>
+
+<div class="callout">
+<strong>No muscle random effect in per-muscle models.</strong> The pooled 3-level model includes <code>(1|muscle)</code> to account for the fact that muscles are a random sample of the possible muscles of interest. The per-muscle 3-level model omits it because there is only one muscle per model — there is no variability across muscles to model within a single-muscle fit.
+</div>
+
+<!-- ------------------------------------------------------------ -->
+<h3 id="null-b">4.5 Handling absent comparators (B = NULL or C = NULL)</h3>
+
+<p>Both <code>B_pooled_filepath</code> and <code>B_per_muscle_filepath</code> (and their C counterparts) default to <code>NULL</code>. Setting them to <code>NULL</code> is how sensitivity-only cases (R2, coef_all_*) and the current coef_lowvif configuration (no TMBase comparison) disable specificity follow-ups. The pipeline handles each NULL cleanly at every stage without errors.</p>
+
+<h4>Stage FIT — what changes when B is NULL</h4>
+
+<table>
+<tr><th>Sub-stage</th><th>B = NULL behaviour</th></tr>
+<tr>
+  <td><strong>Input loading</strong></td>
+  <td>The <code>if (!is.null(B_per_muscle_filepath))</code> guard is never entered. <code>dataTable_B</code>, <code>muscle_cols_B</code>, <code>long_B_pooled</code>, and <code>long_B_per</code> all remain <code>NULL</code>/<code>character(0)</code>. No error; the pipeline logs <code>"B_pooled_filepath : &lt;NULL&gt;"</code>.</td>
+</tr>
+<tr>
+  <td><strong>Q1 — pooled main</strong></td>
+  <td><strong>Unaffected.</strong> Runs entirely on Condition A data. B is never referenced.</td>
+</tr>
+<tr>
+  <td><strong>Q2 — per-muscle main</strong></td>
+  <td><strong>Unaffected.</strong> Runs entirely on Condition A data. B is never referenced.</td>
+</tr>
+<tr>
+  <td><strong>Follow-up 1 (pooled specificity)</strong></td>
+  <td>Called with <code>comparator_longs = list(B = NULL, C = long_C_pooled)</code>. Inside <code>.run_pooled_spec()</code>, NULL entries are silently dropped:<br>
+    <pre style="margin:.4em 0"><code>comparator_longs &lt;- comparator_longs[
+  !vapply(comparator_longs, is.null, logical(1))]</code></pre>
+    <ul style="margin:.3em 0">
+      <li><strong>B = NULL, C present</strong>: runs vs C only — the stacked dataset has 2 condition levels (A, C).</li>
+      <li><strong>Both NULL</strong>: <code>length(comparators) == 0L</code> → prints <em>"Follow-up 1 (pooled specificity) SKIPPED: no comparator pooled data available."</em> → returns <code>NULL</code>. <code>results$followup_1 = NULL</code>.</li>
+    </ul>
+    No error in either case; the TOST loop also iterates only over the non-null comparators, so no TOST for B is attempted.
+  </td>
+</tr>
+<tr>
+  <td><strong>Follow-up 2 (per-muscle specificity)</strong></td>
+  <td>Called with <code>comparators_pm = list(B = NULL, C = list(...))</code>. Same NULL-filtering inside <code>.run_per_muscle_spec()</code>:
+    <ul style="margin:.3em 0">
+      <li><strong>B = NULL, C present</strong>: runs vs C only, over the common muscle set A ∩ C.</li>
+      <li><strong>Both NULL</strong>: prints <em>"Follow-up 2 (per-muscle specificity) SKIPPED: no comparator per-muscle input."</em> → returns <code>NULL</code>. <code>results$followup_2 = NULL</code>.</li>
+    </ul>
+    The TOST inside the per-muscle loop is similarly skipped for absent comparators.
+  </td>
+</tr>
+<tr>
+  <td><strong>Common-muscle intersection</strong></td>
+  <td>When B is absent but C is present, the common muscle set is A ∩ C (not A ∩ B ∩ C). Muscles absent from C but present in A are skipped with a note. There is no requirement that B muscles were ever loaded.</td>
+</tr>
+<tr>
+  <td><strong>Pipeline summary CSV</strong></td>
+  <td><code>pooled_spec_ran = FALSE</code> and <code>per_muscle_spec_ran = FALSE</code> are written when the respective <code>results$followup_*</code> is NULL. <code>pooled_spec_n_contrasts</code> and <code>per_muscle_spec_n_contrasts</code> are recorded as <code>NA_integer_</code>.</td>
+</tr>
+</table>
+
+<h4>Stage MC — what is skipped when no spec contrast files exist</h4>
+
+<p>STAGE MC discovers which specificity files are available by scanning the <code>allMs/</code> and <code>perMs/</code> directories for files matching <code>r_followup_1_pooled_spec_contrast_&lt;dt&gt;.csv</code> and <code>r_followup_2_spec_contrast_&lt;dt&gt;_&lt;muscle&gt;.csv</code>. If B was NULL for all outcomes, none of these files were written by STAGE FIT, so STAGE MC finds nothing and prints:</p>
+<pre><code>[spec] no pooled *_spec_contrast_* files found -- pooled specificity tables skipped.
+[spec] no per-muscle *_spec_contrast_* files found -- per-muscle specificity tables skipped.</code></pre>
+
+<p>The Q1 and Q2 main-question tables are always written regardless. The specificity output tables are <strong>conditionally written</strong> — they exist only when at least one outcome has a spec contrast file:</p>
+
+<table>
+<tr><th>STAGE MC output file</th><th>Written when</th></tr>
+<tr><td><code>r_mc_main_interaction.csv</code></td><td>Always</td></tr>
+<tr><td><code>r_mc_main_effects.csv</code></td><td>Always</td></tr>
+<tr><td><code>r_mc_per_muscle_main_interaction.csv</code></td><td>Always (if per-muscle raw perm files exist)</td></tr>
+<tr><td><code>r_mc_per_muscle_main_effects.csv</code></td><td>Always (if per-muscle raw perm files exist)</td></tr>
+<tr><td><code>r_mc_spec_interaction.csv</code></td><td>Only when ≥1 outcome has a pooled spec contrast file for comparator B or C</td></tr>
+<tr><td><code>r_mc_main_effect_spec.csv</code></td><td>Only when ≥1 outcome has a pooled spec contrast file</td></tr>
+<tr><td><code>r_mc_per_muscle_spec_interaction.csv</code></td><td>Only when ≥1 (outcome, muscle) has a per-muscle spec contrast file</td></tr>
+<tr><td><code>r_mc_per_muscle_main_effect_spec.csv</code></td><td>Only when ≥1 (outcome, muscle) has a per-muscle spec contrast file</td></tr>
+<tr><td><code>r_mc_summary.csv</code></td><td>Always</td></tr>
+</table>
+
+<h4>Partial comparator availability (B present for some outcomes but not others)</h4>
+
+<p>Because STAGE MC reads files by scanning the output directories rather than relying on in-memory state from STAGE FIT, it naturally handles mixed availability. If outcome X has a spec contrast file for comparator B but outcome Y does not, STAGE MC reads X's file and includes X in the BH family for comparator B. Outcome Y simply contributes no row to that family — the family size shrinks to reflect only the outcomes with data, and the NA-tolerant BH implementation handles any remaining gaps.</p>
+
+<div class="callout tip">
+<strong>Re-adding a comparator after the fact.</strong> If B was NULL during the initial run and you later want to add the B comparison, you only need to re-run <code>run_2wayMixedAnova_pipeline()</code> for the affected outcomes with non-NULL B paths — the Q1 and Q2 main outputs on disk are unchanged. Then re-run <code>run_multipleComparison.R</code> once all desired spec contrast files are in place.
+</div>
+
+
+<!-- ================================================================ -->
+<h2 id="permutation">5. Permutation Testing &amp; Exchangeable Units</h2>
+
+<p>The pipeline implements the <strong>Freedman-Lane (1983)</strong> permutation strategy for mixed models. Standard row-shuffling is invalid here: observations are clustered within subjects and cannot be freely exchanged. Freedman-Lane permutes only the residuals of a <em>reduced model</em> (the model that omits the term under test), which removes the signal for that term while fully respecting the random-effects covariance structure of the data.</p>
+
+<div class="callout warn">
+<strong>Why row-shuffling would be wrong.</strong> Shuffling the entire response vector across rows destroys the within-subject correlation structure and inflates Type I error — the permuted null datasets no longer resemble the actual data-generating process. Freedman-Lane avoids this by decomposing the response into fitted values (which capture all nuisance structure) plus residuals, and only permuting the residuals under the appropriate null.
+</div>
+
+<h3>2-way model (group × visit) — exchangeable units</h3>
+
+<table>
+<tr><th>Term</th><th>Factor type</th><th>Exchangeable unit</th><th>Permutation operation</th></tr>
+<tr>
+  <td><code>group</code></td>
+  <td>Between-subjects</td>
+  <td>Whole subjects within a group level</td>
+  <td>
+    <strong>Subject-level label permutation.</strong> The group-assignment vector over the unique set of subject IDs is shuffled uniformly at random. Every observation row belonging to a given subject receives the same new group label; the full model is then refit on the relabelled dataset.
+    <br><em>Why valid:</em> Under H₀(group = 0), a subject's group membership carries no information about the response, so group labels are exchangeable across subjects (but not across observations within a subject, because that would break the within-subject structure).
+  </td>
+</tr>
+<tr>
+  <td><code>visit</code></td>
+  <td>Within-subjects</td>
+  <td>All observations within one subject (sign-flipped as a block)</td>
+  <td>
+    <strong>Residual sign-flip (Freedman-Lane).</strong> Fit the reduced model without <code>visit</code> (formula: <code>data ~ group + (1|subID) [+ (1|muscle)]</code>). Extract its fitted values and residuals. For each subject, independently flip the sign of <em>all</em> that subject's residuals with probability 0.5 (a per-subject Bernoulli coin flip). The permuted response is <code>fitted(reduced) + sign-flipped residuals</code>. Refit the full model.
+    <br><em>Why valid:</em> Under H₀(visit = 0), the within-subject visit-to-visit change is random in sign — there is no systematic direction — so sign-flipping within each subject is exchangeable under H₀. Flipping the entire subject's block preserves the within-subject correlation structure.
+  </td>
+</tr>
+<tr>
+  <td><code>group:visit</code></td>
+  <td>Interaction</td>
+  <td>All observations within one subject (sign-flipped as a block)</td>
+  <td>
+    <strong>Residual sign-flip from the additive reduced model.</strong> Fit the additive model <code>data ~ group + visit + ...</code> (drops only the interaction). Sign-flip residuals within subjects as above; refit the full model.
+    <br><em>Why valid:</em> Under H₀(interaction = 0), departure from additivity within each subject is random in sign, so sign-flipping is valid. The additive reduced model retains both main effects, so the residuals capture only the interaction-level variation, not the main-effect variation.
+  </td>
+</tr>
+</table>
+
+<h4>Empirical p-value formula (all terms)</h4>
+<pre><code>p = ( #{F_null ≥ F_obs} + 1 ) / ( n_eff + 1 )</code></pre>
+<p>where n_eff = number of permutation iterations that returned a non-NA F statistic. The +1 in both numerator and denominator is the standard Monte Carlo correction that keeps p bounded away from 0 and approximately uniform under H₀.</p>
+
+<h3>3-way model (group × visit × condition) — specificity follow-ups</h3>
+
+<p>The 3-way model adds <code>condition</code> as a second within-subject factor: each subject contributes data in conditions A, B, and/or C, so condition is within-subject. The permutation strategy extends naturally from the 2-way case:</p>
+
+<table>
+<tr><th>Term(s)</th><th>Permutation</th></tr>
+<tr><td><code>group</code></td><td>Subject-level label permutation (same as 2-way)</td></tr>
+<tr><td><code>visit</code>, <code>condition</code></td><td>Residual sign-flip from reduced model that drops only that term</td></tr>
+<tr><td><code>group:visit</code>, <code>group:condition</code>, <code>visit:condition</code></td><td>Residual sign-flip from reduced model that drops only the target 2-way interaction, keeping all lower-order terms</td></tr>
+<tr><td><code>group:visit:condition</code></td><td>Residual sign-flip from reduced model keeping all 2-way terms: <code>group*visit + group*condition + visit*condition</code></td></tr>
+</table>
+
+<h3>Directional specificity contrast permutation (<code>.perm_condition_specificity</code>)</h3>
+
+<p>Instead of testing whether any condition interaction exists (omnibus F), the directional contrast tests whether the group×visit interaction (or a main effect) is <em>larger in Condition A</em> than in comparator X. Null hypothesis: H₀: delta_A = delta_X (the group×visit effect is the same size in A and in X).</p>
+
+<h4>Step 1 — computing T_obs from the model coefficients</h4>
+
+<p>The 3-level model is fit with condition reference = A. R's treatment-contrast encoding means the bare fixed-effect coefficients capture the effects <em>within Condition A</em>, while the condition-interaction coefficients capture how each other condition <em>deviates from A</em>. For a 2×2 design the group and visit non-reference levels each contribute exactly one coefficient, so every delta is a scalar.</p>
+
+<p>Let <code>b</code> = <code>lme4::fixef(m)</code>. The non-reference group and visit coefficient names are discovered dynamically (e.g. <code>group2</code>, <code>visit2</code> — whatever the factor level labels happen to be). Call them <code>g</code> and <code>v</code>. For comparator X, <code>cond_suffix = "conditionX"</code>. Then:</p>
+
+<table>
+<tr><th>Target term</th><th>delta_A</th><th>delta_X</th><th>T = |delta_A| − |delta_X|</th></tr>
+<tr>
+  <td><code>group:visit:condition</code><br>(interaction specificity)</td>
+  <td><code>b["g:v"]</code><br>the G×V interaction in condition A</td>
+  <td><code>b["g:v"] + b["g:v:conditionX"]</code><br>the G×V interaction in condition X</td>
+  <td><code>|b["g:v"]| − |b["g:v"] + b["g:v:conditionX"]|</code></td>
+</tr>
+<tr>
+  <td><code>visit:condition</code><br>(session main-effect specificity)</td>
+  <td><code>b["v"]</code><br>visit main effect in condition A</td>
+  <td><code>b["v"] + b["v:conditionX"]</code><br>visit main effect in condition X</td>
+  <td><code>|b["v"]| − |b["v"] + b["v:conditionX"]|</code></td>
+</tr>
+<tr>
+  <td><code>group:condition</code><br>(group main-effect specificity)</td>
+  <td><code>b["g"]</code><br>group main effect in condition A</td>
+  <td><code>b["g"] + b["g:conditionX"]</code><br>group main effect in condition X</td>
+  <td><code>|b["g"]| − |b["g"] + b["g:conditionX"]|</code></td>
+</tr>
+</table>
+
+<p>T &gt; 0 means A has a larger absolute effect than X. T &lt; 0 means the comparator has the larger effect. This is implemented in <code>.delta_from_fixef(b, target_term, comparator)</code>. The 2×2 design guard (<code>.assert_2x2_design()</code>) is required because if group or visit had more than 2 levels, each delta would be a vector and |·| would be ambiguous.</p>
+
+<h4>Step 2 — building the null distribution by permutation</h4>
+
+<p>The null distribution for T is built by sign-flipping the residuals of the reduced model (the model that drops the target condition-interaction term) within subjects — the same Freedman-Lane mechanism used for the omnibus F — then refitting the full 3-level model on each permuted dataset and recomputing T from that refit's fixef:</p>
+<ol>
+  <li>Fit the reduced model (drops the target condition-interaction term, keeps condition main effect and all lower-order condition interactions)</li>
+  <li>For each permutation iteration: sign-flip the reduced model's residuals within subjects, add back to fitted values, refit the full model, extract T via <code>.delta_from_fixef()</code></li>
+  <li>Collect all valid T values into <code>T_null[1..n_eff]</code></li>
+</ol>
+<p>A single refit per iteration serves all comparators simultaneously (one permuted dataset → extract T for B and C in the same fixef() call), so the per-comparator null distributions are built in one pass.</p>
+
+<h4>Step 3 — the p-value: yes, it really is that simple</h4>
+
+<p>The one-tailed empirical p-value is exactly:</p>
+<pre><code>p_onetailed = ( #{T_null ≥ T_obs} + 1 ) / ( n_eff + 1 )</code></pre>
+<p>where <code>T_obs</code> and every element of <code>T_null</code> are the raw scalar <code>|delta_A| − |delta_X|</code> values — not t-statistics, not z-scores, just the directional contrast itself. There is no t-distribution, no standard error, no additional transformation. The letter "T" in the code is a name for the contrast statistic, not a reference to Student's t.</p>
+
+<div class="callout tip">
+<strong>Why not a parametric test instead?</strong>
+The sampling distribution of T = |delta_A| − |delta_X| is not known analytically. The two deltas are correlated fixed-effect estimates from a mixed model whose random-effects covariance is itself estimated from data, the design may be unbalanced, and the absolute-value operator introduces a discontinuity at zero that invalidates standard delta-method approximations for the variance of the difference. Even if SEs for delta_A and delta_X were available (e.g. from Wald confidence intervals), the SE of |delta_A| − |delta_X| requires both the correlation between the two estimates and a valid approximation through abs(). The permutation approach sidesteps all of this by directly simulating what T looks like under H₀ (the condition-specific effect is zero), producing a valid test without any distributional assumptions.
+</div>
+
+<div class="callout">
+<strong>One-tailed, not two-tailed.</strong>
+The test is one-tailed by design. The scientific question is directed: "is the effect specifically larger in Adaptation than in the baseline?" T &gt; 0 is the region of interest. A two-tailed test would also count permutations where T ≪ 0 (baseline has a larger effect than Adaptation), which is not a plausible alternative of interest and would dilute power against the relevant direction.
+</div>
+
+<h4>Why three separate permutation runs are required (one per target term)</h4>
+
+<p>A natural question is whether we could permute once and extract T for all three target terms from that single permuted refit, saving two-thirds of the computation. The answer is no — and understanding why clarifies what the Freedman-Lane procedure is actually doing.</p>
+
+<h5>Each term has a different null hypothesis and therefore a different reduced model</h5>
+
+<p>The Freedman-Lane procedure constructs the permuted dataset as:</p>
+<pre><code>permuted_data_for_term_tm = fitted(reduced_model_tm) + sign_flip( residuals(reduced_model_tm) )</code></pre>
+
+<p>The reduced model for term <em>tm</em> is the full model with <em>tm</em> removed but all other terms retained. Each of the three target terms has its own reduced model:</p>
+
+<table>
+<tr><th>Target term (H₀)</th><th>Reduced model formula</th><th>What the reduced model preserves</th></tr>
+<tr>
+  <td><code>group:visit:condition</code><br>H₀: the G×V interaction is the same in A and X</td>
+  <td><code>group*visit + group*condition + visit*condition</code></td>
+  <td>All three 2-way condition interactions remain in fitted values; only the 3-way interaction is absent</td>
+</tr>
+<tr>
+  <td><code>visit:condition</code><br>H₀: the visit main effect is the same in A and X</td>
+  <td><code>group*visit + group*condition</code><br>(drops visit:condition AND the 3-way)</td>
+  <td><code>group:condition</code> remains; <code>visit:condition</code> is absent from fitted values, so residuals carry the visit×condition variation</td>
+</tr>
+<tr>
+  <td><code>group:condition</code><br>H₀: the group main effect is the same in A and X</td>
+  <td><code>group*visit + visit*condition</code><br>(drops group:condition AND the 3-way)</td>
+  <td><code>visit:condition</code> remains; <code>group:condition</code> is absent from fitted values, so residuals carry the group×condition variation</td>
+</tr>
+</table>
+
+<p>Because <code>fitted(reduced_model_tm)</code> and <code>residuals(reduced_model_tm)</code> differ across the three reduced models, the permuted dataset itself is different for each term. There is no single permuted dataset that simultaneously represents H₀ for all three terms.</p>
+
+<h5>Why using one reduced model's permuted data to test all three terms gives wrong p-values</h5>
+
+<p>Suppose you tried to reuse the 3-way-reduced model's permuted data (the one that keeps all 2-ways) to also test <code>visit:condition</code>. The 3-way-reduced model already includes <code>visit:condition</code> in its fitted values, so its residuals <em>do not contain</em> the visit×condition signal — that signal has already been absorbed into the fit. Sign-flipping those residuals and refitting the full model produces a permuted dataset that still contains a realistic visit×condition effect (from the fitted values), not one where visit×condition is zero. The null T-values for the visit×condition target will therefore cluster around a non-zero value, making the comparison T_obs vs T_null invalid — you would be testing H₀(only the 3-way = 0) while claiming to test H₀(visit×condition = 0).</p>
+
+<p>The table below summarises what signal each reduced model's residuals actually contain, and whether sign-flipping them correctly simulates the intended null:</p>
+
+<table>
+<tr><th>Permuted data source</th><th>Tests correctly</th><th>Tests incorrectly</th></tr>
+<tr>
+  <td>3-way-reduced residuals<br>(keeps all 2-ways)</td>
+  <td><code>group:visit:condition</code> ✓<br>Residuals contain only 3-way variation; sign-flip → H₀(3-way = 0)</td>
+  <td><code>visit:condition</code> ✗ and <code>group:condition</code> ✗<br>Residuals have both 2-way signals already removed; null T will not be centred near zero under H₀(2-way = 0)</td>
+</tr>
+<tr>
+  <td>vc-reduced residuals<br>(keeps group:condition)</td>
+  <td><code>visit:condition</code> ✓<br>Residuals contain visit×condition signal; sign-flip → H₀(vc = 0)</td>
+  <td><code>group:visit:condition</code> ✗ and <code>group:condition</code> ✗</td>
+</tr>
+<tr>
+  <td>gc-reduced residuals<br>(keeps visit:condition)</td>
+  <td><code>group:condition</code> ✓<br>Residuals contain group×condition signal; sign-flip → H₀(gc = 0)</td>
+  <td><code>group:visit:condition</code> ✗ and <code>visit:condition</code> ✗</td>
+</tr>
+</table>
+
+<p>The three reduced models form a <em>partial order</em> — none of them is a subset of the others in a simple chain. Each test therefore requires its own set of permuted datasets; there is no shortcut.</p>
+
+<h5>What IS shared: comparators are free within each term's permutation loop</h5>
+
+<p>Within the permutation loop for one target term, a single sign-flip generates one permuted dataset, the full model is refit once, and T is extracted for <em>all comparators</em> (B and C) from that single refit. Comparators differ only in which coefficient is read off <code>fixef()</code>; the permuted data is the same for B and C within one term. The total refit count is therefore:</p>
+
+<pre><code>Total refits = n_perm × n_terms   (not n_perm × n_terms × n_comparators)
+
+Example: 5000 permutations × 3 terms × 1 refit per (perm, term) = 15,000 refits
+         regardless of whether there are 1 or 2 comparators (B only, or B and C)</code></pre>
+
+<p>This is the only sharing that is mathematically valid: comparators share the same null (same reduced model, same sign-flip), so they can safely share the same permuted refit.</p>
+
+<h3>Per-muscle: aovperm primary, Freedman-Lane fallback</h3>
+<p>For per-muscle models (no crossed random effects), <code>permuco::aovperm</code> is used as the primary method. It implements Freedman-Lane internally for the <code>Error(subID/visit)</code> repeated-measures structure and runs efficiently. Manual <code>.perm_freedman_lane()</code> is only invoked if aovperm fails or returns no valid p-values.</p>
+
+
+<!-- ================================================================ -->
+<h2 id="mc">6. Stage MC: Multiple Comparison Correction</h2>
+
+<p>Entry: <span class="file-tag">run_multipleComparison.R</span> (driver script) → function <code>.run_multiple_comparison()</code> in <span class="file-tag">anova_helpers.R</span>.</p>
+
+<p>STAGE MC reads the <code>p_primary</code> column from per-outcome / per-muscle raw permutation CSVs and applies Benjamini-Hochberg (BH) FDR. <strong>Nothing is refit.</strong> Changing the correction method or alpha requires only re-running this script.</p>
+
+<h3>Cross-outcome (trio) vs. within-variable correction</h3>
+
+<p>The trigger is whether <em>all three</em> analysis-plan outcomes — <code>emgnorm</code>, <code>coef_lowvif_x1react</code>, <code>coef_lowvif_x2context</code> — are present together in <code>dataToComputeList</code>:</p>
+<ul>
+  <li><strong>Trio present</strong> → all three corrected together as one cross-outcome family. All MC output files (Q1, Q2, spec, summary, log) written to a single shared directory: <code>&lt;Adaptation-parent&gt;/crossOutcome_MC/</code>.</li>
+  <li><strong>Trio not complete</strong> → every outcome corrected independently within its own variable. MC output files are written <em>alongside</em> the raw permutation files they correct, inside the outcome's own output root:
+    <ul>
+      <li>Q1 pooled + pooled-spec tables → <code>&lt;out_dir&gt;/allMs/</code></li>
+      <li>Q2 per-muscle + per-muscle-spec tables → <code>&lt;out_dir&gt;/perMs/</code></li>
+      <li>Summary (<code>r_mc_summary.csv</code>) and log → <code>&lt;out_dir&gt;/</code> (same level as <code>r_pipeline_summary_*.csv</code>)</li>
+    </ul>
+    This applies to sensitivity cases (R2, coef_all_*) and any partial subset of the trio.
+  </li>
+</ul>
+
+<p>The consequence is that <strong>the Q1 and Q2 family sizes are fundamentally different</strong> between the two scenarios.</p>
+
+<h3>BH families and exact test counts</h3>
+
+<p>Each BH family = one call to <code>p.adjust(p_vec, method = "BH")</code>. All families are run independently. The table below shows the exact number of tests (= length of the p-vector) per call for each scenario. Notation: <em>k</em><sub>o</sub> = number of muscles for outcome <em>o</em>; <em>N</em> = Σ <em>k</em><sub>o</sub> across the outcomes in scope; <em>n</em><sub>B,o</sub> = muscles in A ∩ B for outcome <em>o</em>; <em>N</em><sub>B</sub> = Σ <em>n</em><sub>B,o</sub>; similarly for C.</p>
+
+<h4>Trio case (all three analysis-plan outcomes corrected together)</h4>
+
+<table>
+<tr><th>#</th><th>Family</th><th>Term(s) tested</th><th>Tests in family (= BH p-vector length)</th></tr>
+
+<tr><td colspan="4" style="background:#e8eef5; font-weight:600;">Q1 — pooled main (3 BH calls)</td></tr>
+<tr>
+  <td>1</td><td>Q1 interaction</td><td><code>group:visit</code></td>
+  <td><strong>3</strong> — one p per outcome: [p_emgnorm, p_x1react, p_x2context]</td>
+</tr>
+<tr>
+  <td>2</td><td>Q1 group</td><td><code>group</code></td>
+  <td><strong>3</strong> — one p per outcome</td>
+</tr>
+<tr>
+  <td>3</td><td>Q1 visit</td><td><code>visit</code></td>
+  <td><strong>3</strong> — one p per outcome</td>
+</tr>
+
+<tr><td colspan="4" style="background:#e8eef5; font-weight:600;">Q2 — per-muscle main (3 BH calls)</td></tr>
+<tr>
+  <td>4</td><td>Q2 interaction</td><td><code>group:visit</code></td>
+  <td><strong>N = k<sub>emgnorm</sub> + k<sub>x1react</sub> + k<sub>x2context</sub></strong> — one p per (outcome, muscle) pair across all three outcomes</td>
+</tr>
+<tr>
+  <td>5</td><td>Q2 group</td><td><code>group</code></td>
+  <td><strong>N</strong> — same pool</td>
+</tr>
+<tr>
+  <td>6</td><td>Q2 visit</td><td><code>visit</code></td>
+  <td><strong>N</strong> — same pool</td>
+</tr>
+
+<tr><td colspan="4" style="background:#e8eef5; font-weight:600;">Pooled specificity — one BH call per (comparator × target term)</td></tr>
+<tr>
+  <td>7</td><td>Pooled spec interaction vs B</td><td><code>group:visit:condition</code></td>
+  <td><strong>M<sub>B,pooled</sub></strong> — number of outcomes that have a pooled B comparator file (= outcomes for which B_pooled_filepath was non-NULL)</td>
+</tr>
+<tr>
+  <td>8</td><td>Pooled spec group vs B</td><td><code>group:condition</code></td>
+  <td><strong>M<sub>B,pooled</sub></strong></td>
+</tr>
+<tr>
+  <td>9</td><td>Pooled spec visit vs B</td><td><code>visit:condition</code></td>
+  <td><strong>M<sub>B,pooled</sub></strong></td>
+</tr>
+<tr>
+  <td>10</td><td>Pooled spec interaction vs C</td><td><code>group:visit:condition</code></td>
+  <td><strong>M<sub>C,pooled</sub></strong> — number of outcomes with a pooled C file</td>
+</tr>
+<tr>
+  <td>11</td><td>Pooled spec group vs C</td><td><code>group:condition</code></td>
+  <td><strong>M<sub>C,pooled</sub></strong></td>
+</tr>
+<tr>
+  <td>12</td><td>Pooled spec visit vs C</td><td><code>visit:condition</code></td>
+  <td><strong>M<sub>C,pooled</sub></strong></td>
+</tr>
+
+<tr><td colspan="4" style="background:#e8eef5; font-weight:600;">Per-muscle specificity — one BH call per (comparator × target term)</td></tr>
+<tr>
+  <td>13</td><td>Per-muscle spec interaction vs B</td><td><code>group:visit:condition</code></td>
+  <td><strong>N<sub>B</sub> = Σ n<sub>B,o</sub></strong> — total (outcome, muscle) pairs across all outcomes that have per-muscle B data</td>
+</tr>
+<tr>
+  <td>14</td><td>Per-muscle spec group vs B</td><td><code>group:condition</code></td>
+  <td><strong>N<sub>B</sub></strong></td>
+</tr>
+<tr>
+  <td>15</td><td>Per-muscle spec visit vs B</td><td><code>visit:condition</code></td>
+  <td><strong>N<sub>B</sub></strong></td>
+</tr>
+<tr>
+  <td>16</td><td>Per-muscle spec interaction vs C</td><td><code>group:visit:condition</code></td>
+  <td><strong>N<sub>C</sub> = Σ n<sub>C,o</sub></strong> — total (outcome, muscle) pairs across all outcomes with per-muscle C data</td>
+</tr>
+<tr>
+  <td>17</td><td>Per-muscle spec group vs C</td><td><code>group:condition</code></td>
+  <td><strong>N<sub>C</sub></strong></td>
+</tr>
+<tr>
+  <td>18</td><td>Per-muscle spec visit vs C</td><td><code>visit:condition</code></td>
+  <td><strong>N<sub>C</sub></strong></td>
+</tr>
+</table>
+
+<p><strong>Total BH calls for the trio case: up to 18</strong> (rows 7–18 are skipped for any comparator that no outcome has data for; e.g. if no pooled C files exist, BH calls 10–12 are skipped).</p>
+
+<div class="callout">
+<strong>Q1 family size is always fixed at 3.</strong> The three Q1 families (interaction, group, visit) each always include all three outcomes. A missing outcome produces a NA p-value, which BH skips — the realized test count shrinks gracefully but the nominal family is never redefined. This prevents inflating power by selectively excluding outcomes.
+</div>
+
+<div class="callout">
+<strong>Q2 family size is data-dependent but fixed across the three Q2 families.</strong> N is determined once (all per-muscle raw perm files found on disk), then used identically for the interaction, group, and visit BH calls. If a muscle fit failed for one outcome and its CSV is absent, that (outcome, muscle) pair simply contributes a NA and does not invalidate the family.
+</div>
+
+<h4>Within-variable case (single outcome corrected independently)</h4>
+
+<p>When an outcome is corrected in isolation — either because the trio is incomplete, or because it is a sensitivity case (R2, coef_all_*) — the BH families contract to a single outcome:</p>
+
+<table>
+<tr><th>Family</th><th>Tests in family</th><th>Note</th></tr>
+<tr><td>Q1 interaction</td><td><strong>1</strong></td><td>BH of a single p-value returns p unchanged — effectively no correction</td></tr>
+<tr><td>Q1 group</td><td><strong>1</strong></td><td>same</td></tr>
+<tr><td>Q1 visit</td><td><strong>1</strong></td><td>same</td></tr>
+<tr><td>Q2 interaction</td><td><strong>k<sub>o</sub></strong> — muscles for this outcome</td><td>BH corrects across muscles within this outcome only</td></tr>
+<tr><td>Q2 group</td><td><strong>k<sub>o</sub></strong></td><td></td></tr>
+<tr><td>Q2 visit</td><td><strong>k<sub>o</sub></strong></td><td></td></tr>
+<tr><td>Pooled spec (per comparator, per term)</td><td><strong>1</strong></td><td>trivial; only if the outcome has pooled comparator data</td></tr>
+<tr><td>Per-muscle spec (per comparator, per term)</td><td><strong>n<sub>B/C,o</sub></strong> — common muscles for this outcome × comparator</td><td>only if the outcome has per-muscle comparator data</td></tr>
+</table>
+
+<p>The critical difference from the trio: Q1 is trivially uncorrected (family of 1), and Q2 only corrects for the multiplicity of muscles within one outcome rather than across all three outcomes. This is why running all three analysis-plan outcomes together (the trio) provides the most appropriate correction.</p>
+
+<h3>Interaction-first hierarchy ("passedGate")</h3>
+
+<p>The analysis plan specifies an interaction-first decision rule: inspect the interaction first; only if it is not significant should main effects be interpreted as the primary finding.</p>
+
+<p>This hierarchy is encoded as a boolean <code>passedGate</code> column in each output table. It does <em>not</em> shrink the BH family — all p-values enter BH correction together — it only marks which tests are the valid follow-up questions under the pre-specified rule:</p>
+<ul>
+  <li>Interaction rows: <code>passedGate = TRUE</code> always.</li>
+  <li>Main-effect rows: <code>passedGate = TRUE</code> only when the interaction for that outcome [and muscle] was <em>not</em> significant after BH.</li>
+</ul>
+
+<h3>Dual BH for specificity tables</h3>
+
+<p>Specificity output tables carry two FDR columns to support both strict and exploratory reads:</p>
+<ul>
+  <li><code>p_fdr_bh_all</code> — BH over <em>all</em> fitted cells in the family (gate ignored)</li>
+  <li><code>p_fdr_bh</code> — BH over <em>gated cells only</em>; NA for cells that did not pass the gate</li>
+</ul>
+
+<p>Specificity gating rules:</p>
+<ul>
+  <li><code>group:visit:condition</code> (interaction specificity): gated by the 2-way group×visit being BH-significant for that outcome [and muscle].</li>
+  <li><code>group:condition</code>: gated by the 2-way group main effect BH-significant AND interaction NOT significant.</li>
+  <li><code>visit:condition</code>: gated by the 2-way visit main effect BH-significant AND interaction NOT significant.</li>
+</ul>
+
+<p>Because specificity families (#7–18 above) are each corrected separately per comparator and per target term, the dual-BH gating is applied within each of those 12 individual BH calls.</p>
+
+<h3>Output tables</h3>
+<table>
+<tr><th>File</th><th>Content</th></tr>
+<tr><td><code>r_mc_main_interaction.csv</code></td><td>Q1 pooled group×visit BH across outcomes</td></tr>
+<tr><td><code>r_mc_main_effects.csv</code></td><td>Q1 pooled group &amp; visit BH across outcomes, with passedGate</td></tr>
+<tr><td><code>r_mc_per_muscle_main_interaction.csv</code></td><td>Q2 per-muscle interaction BH across (outcome × muscle)</td></tr>
+<tr><td><code>r_mc_per_muscle_main_effects.csv</code></td><td>Q2 per-muscle group &amp; visit BH, with passedGate</td></tr>
+<tr><td><code>r_mc_spec_interaction.csv</code></td><td>Pooled interaction specificity — dual BH per comparator</td></tr>
+<tr><td><code>r_mc_main_effect_spec.csv</code></td><td>Pooled main-effect specificity — dual BH per (term, comparator)</td></tr>
+<tr><td><code>r_mc_per_muscle_spec_interaction.csv</code></td><td>Per-muscle interaction specificity — dual BH per comparator</td></tr>
+<tr><td><code>r_mc_per_muscle_main_effect_spec.csv</code></td><td>Per-muscle main-effect specificity — dual BH per (term, comparator)</td></tr>
+<tr><td><code>r_mc_summary.csv</code></td><td>Cross-outcome summary: n significant per scope / outcome / path</td></tr>
+</table>
+
+
+<!-- ================================================================ -->
+<h2 id="es">7. Effect Sizes &amp; Bootstrap</h2>
+
+<h3>Effect size families reported</h3>
+<table>
+<tr><th>Statistic</th><th>Symbol</th><th>Notes</th></tr>
+<tr><td>Generalized eta squared</td><td>η²<sub>G</sub></td><td>Olejnik &amp; Algina (2003). Computed via <code>effectsize::eta_squared(generalized=TRUE)</code>. Unreliable on lmer fits (returns NA frequently); reported for descriptive use only, <em>not</em> the TOST metric.</td></tr>
+<tr><td>Partial eta squared</td><td>η²<sub>p</sub></td><td>Primary metric for bootstrap CIs and TOST equivalence. Reliable on lmer. Satterthwaite df via the effectsize package (primary) or manual F-to-ES with df.residual() (fallback).</td></tr>
+<tr><td>Partial omega squared</td><td>ω²<sub>p</sub></td><td>Bias-corrected effect size. Same extraction path as η²<sub>p</sub>.</td></tr>
+<tr><td>Cohen's f</td><td>f</td><td>Cohen (1988). Derived from η²<sub>p</sub>.</td></tr>
+</table>
+
+<h3>Two-path effect size extraction (primary + fallback)</h3>
+<ol>
+  <li><strong>Primary:</strong> <code>effectsize::eta_squared(m)</code>, <code>omega_squared(m)</code>, <code>cohens_f(m)</code>. Uses Satterthwaite denominator df computed by routing through <code>lmerTest::as_lmerModLmerTest()</code>. Can fail on fragile max-RE fits where lme4 did not retain the devfun slot.</li>
+  <li><strong>Fallback:</strong> <code>effectsize::F_to_eta2(F, df1, df2)</code> applied to F-values from <code>anova(m, type=3)</code> with <code>df2 = df.residual(m)</code>. More conservative (df.residual treats subjects as fixed, underestimates df2), but does not require the devfun slot. Column <code>source = "F_to_eta2_residualDf"</code> flags this path in output CSVs.</li>
+</ol>
+
+<h3>Cluster bootstrap (Field &amp; Welsh, 2007; Cameron, Gelbach &amp; Miller, 2008)</h3>
+<p>Subjects are the unit of independence. The bootstrap resamples subjects with replacement, <em>stratified by group</em> to preserve group sizes on every draw. Each iteration: (1) draws a subject-level sample, (2) stacks selected subjects' rows (renaming IDs to prevent duplicates), (3) refits the model, (4) extracts all betas and all four ES families. This yields a joint [n_boot × n_terms] matrix of η²<sub>p</sub> values (and similarly for the other families). Any term's bootstrap CI is a column slice; the TOST and CI summaries read off this single shared matrix, so multi-term TOST requires only one bootstrap run per comparator (see <code>.tost_equivalence_multi_terms()</code>).</p>
+
+<h3>TOST equivalence test in the comparator (Lakens, 2017)</h3>
+<p>For each comparator, a one-sided bootstrap TOST declares the effect <em>practically equivalent to zero</em> when:</p>
+<pre><code>90th percentile( bootstrap η²_p ) &lt; SESOI = 0.01</code></pre>
+<p>SESOI = 0.01 is Cohen's "small effect" benchmark, which applies equally to partial and generalized η². If the 90th percentile of the comparator's bootstrap η²<sub>p</sub> distribution is strictly below 0.01, the comparator effect is declared equivalent to zero. TOST results are explicitly marked exploratory in all output files.</p>
+
+
+<!-- ================================================================ -->
+<h2 id="sensitivity">8. Sensitivity Analyses</h2>
+
+<h3>RE-structure sensitivity ladder (main models only)</h3>
+
+<p>Run for Q1 pooled-in-A and Q2 per-muscle-in-A only (not for the specificity follow-up models, which are inferential gates rather than headline analyses). Tries progressively simpler random-effects structures on the observed data (REML=TRUE); stops at the first non-singular fit.</p>
+
+<table>
+<tr><th>Rung</th><th>Pooled RE (standard)</th><th>Per-muscle RE</th></tr>
+<tr><td><code>max</code></td><td><code>(1+visit|subID) + (1+visit|muscle) + (1|subID:muscle)</code></td><td><code>(1+visit|subID)</code></td></tr>
+<tr><td><code>no_sub_muscle</code> (pooled only)</td><td><code>(1+visit|subID) + (1+visit|muscle)</code></td><td>—</td></tr>
+<tr><td><code>uncorr</code></td><td><code>(1+visit||subID) + (1+visit||muscle)</code></td><td><code>(1+visit||subID)</code></td></tr>
+<tr><td><code>intercept</code></td><td><code>(1|subID)+(1|muscle)</code> — same as main model</td><td><code>(1|subID)</code> — same as main model</td></tr>
+</table>
+
+<p>Singular fits (<code>lme4::isSingular(tol=1e-4)</code>) or isSingular() failures trigger fallback. If the ladder reaches <code>intercept</code>, a skip-marker text file is written instead of duplicate CSVs. The successful rung is recorded in column <code>model_fitted</code> of the sensitivity CSV.</p>
+
+<h3>varPerCell heteroscedastic sensitivity</h3>
+
+<p>Fits <code>nlme::lme</code> with <code>varIdent(form = ~ 1 | group * visit)</code>, allowing each group×visit cell its own residual variance. Checks whether conclusions change when the homoscedasticity assumption is relaxed. Output: <code>model_fitted = "varPerCell"</code>.</p>
+
+<h3>Biased data sensitivity (<code>useUnbiasedData = FALSE</code>)</h3>
+<p>Reads from the biased Adaptation subfolder. Forces <code>n_boot = n_perm = 3</code> — observed model only. Checks whether TMBase de-biasing materially changes conclusions.</p>
+
+<h3>High-VIF coefficient and R² sensitivity cases</h3>
+<p>Cases <code>coef_all_x1react</code>, <code>coef_all_x2context</code>, <code>R2</code>, <code>R2_x2contextonly</code> are themselves sensitivity analyses. For these, <code>run_sensitivity = FALSE</code> (no RE-ladder, no varPerCell), B and C are NULL (no specificity follow-up), and <code>n_boot</code> defaults to 3.</p>
+
+
+<!-- ================================================================ -->
+<h2 id="outputs">9. Output File Reference</h2>
+
+<h3>Directory layout</h3>
+<pre><code>&lt;matlab_output_root&gt;/
+  anova_RmBiasTMBase_Adaptation6_10/          (Adaptation parent, unbiased path)
+    &lt;out_subdir&gt;/ResultGeneratedData/ROutput/ (per-outcome output root)
+      allMs/                                  (pooled stage)
+        r_q1_pooled_betas_&lt;dt&gt;.csv
+        r_q1_pooled_effects_&lt;dt&gt;.csv
+        r_q1_pooled_boot_betas_&lt;dt&gt;.csv
+        r_q1_pooled_boot_effects_&lt;dt&gt;.csv
+        r_q1_pooled_perm_&lt;dt&gt;.csv             ← STAGE MC reads (Q1)
+        r_followup_1_pooled_spec_contrast_&lt;dt&gt;.csv  ← STAGE MC reads (spec)
+        r_followup_1_pooled_spec_omnibus_betas_&lt;dt&gt;.csv
+        r_followup_1_pooled_spec_omnibus_effects_&lt;dt&gt;.csv
+        r_followup_1_pooled_spec_within_betas_&lt;dt&gt;.csv
+        r_followup_1_pooled_spec_within_effects_&lt;dt&gt;.csv
+        r_followup_1_tost_pooled_&lt;dt&gt;.csv
+        sensitivity/
+      perMs/                                  (per-muscle stage)
+        r_per_muscle_2way_betas_&lt;dt&gt;_&lt;muscle&gt;.csv
+        r_per_muscle_2way_effects_&lt;dt&gt;_&lt;muscle&gt;.csv
+        r_per_muscle_2way_boot_betas_&lt;dt&gt;_&lt;muscle&gt;.csv
+        r_per_muscle_2way_perm_&lt;dt&gt;_&lt;muscle&gt;.csv  ← STAGE MC reads (Q2)
+        r_followup_2_spec_contrast_&lt;dt&gt;_&lt;muscle&gt;.csv  ← STAGE MC reads (spec)
+        r_followup_2_spec_omnibus_betas_&lt;dt&gt;_&lt;muscle&gt;.csv
+        r_followup_2_spec_within_betas_&lt;dt&gt;_&lt;muscle&gt;.csv
+        r_followup_2_tost_per_muscle_&lt;dt&gt;.csv
+        sensitivity/
+      allMs/  (continued — STAGE MC writes here for within-variable case)
+        r_mc_main_interaction.csv             ← within-variable Q1 pooled BH
+        r_mc_main_effects.csv
+        r_mc_spec_interaction.csv             ← within-variable pooled-spec BH
+        r_mc_main_effect_spec.csv
+      perMs/  (continued — STAGE MC writes here for within-variable case)
+        r_mc_per_muscle_main_interaction.csv  ← within-variable Q2 BH
+        r_mc_per_muscle_main_effects.csv
+        r_mc_per_muscle_spec_interaction.csv  ← within-variable per-muscle-spec BH
+        r_mc_per_muscle_main_effect_spec.csv
+      r_pipeline_summary_&lt;dt&gt;.csv
+      r_violation_drivers_&lt;dt&gt;.csv
+      r_mc_summary.csv                        ← within-variable MC summary
+      r_multipleComparison_&lt;timestamp&gt;.log    ← within-variable MC log
+      r_2wayMixedAnova_pipeline_&lt;dt&gt;_&lt;timestamp&gt;.log
+
+    crossOutcome_MC/                          (when all 3 plan outcomes present)
+      r_mc_main_interaction.csv               ← cross-outcome Q1 pooled BH
+      r_mc_main_effects.csv
+      r_mc_per_muscle_main_interaction.csv    ← cross-outcome Q2 BH
+      r_mc_per_muscle_main_effects.csv
+      r_mc_spec_interaction.csv               ← cross-outcome pooled-spec BH
+      r_mc_main_effect_spec.csv
+      r_mc_per_muscle_spec_interaction.csv    ← cross-outcome per-muscle-spec BH
+      r_mc_per_muscle_main_effect_spec.csv
+      r_mc_summary.csv
+      r_multipleComparison_&lt;timestamp&gt;.log</code></pre>
+
+<h3>Key columns in perm CSV files</h3>
+<table>
+<tr><th>Column</th><th>Meaning</th></tr>
+<tr><td><code>Term</code></td><td>Fixed-effect term name (e.g. <code>group:visit</code>)</td></tr>
+<tr><td><code>F_obs</code></td><td>Observed F-statistic from the fitted model</td></tr>
+<tr><td><code>manual_FL P(&gt;F)</code></td><td>Empirical p from manual Freedman-Lane permutation</td></tr>
+<tr><td><code>aovperm P(&gt;F)</code></td><td>Empirical p from permuco::aovperm (per-muscle only; NA for pooled)</td></tr>
+<tr><td><code>p_primary</code></td><td>p-value used by STAGE MC: aovperm where available, manual_FL otherwise</td></tr>
+<tr><td><code>p_primary_source</code></td><td>"aovperm" or "manual_FL"</td></tr>
+<tr><td><code>n_perm_eff</code></td><td>Number of permutation iterations that returned a non-NA F (only in manual_FL output)</td></tr>
+</table>
+
+<h3>Key columns in specificity contrast CSV files</h3>
+<table>
+<tr><th>Column</th><th>Meaning</th></tr>
+<tr><td><code>Term</code></td><td>Target condition-interaction term (e.g. <code>group:visit:condition</code>)</td></tr>
+<tr><td><code>comparator</code></td><td>Comparator label ("B" or "C")</td></tr>
+<tr><td><code>T_obs</code></td><td>Observed directional contrast T = |delta_A| − |delta_X|</td></tr>
+<tr><td><code>p_onetailed</code></td><td>Permutation one-tailed p-value</td></tr>
+<tr><td><code>n_perm_eff</code></td><td>Effective permutation count (non-NA T values)</td></tr>
+</table>
+
+
+<!-- ================================================================ -->
+<h2 id="helpers">10. Helper Function Reference (<span class="file-tag">anova_helpers.R</span>)</h2>
+
+<table>
+<tr><th>Function</th><th>Purpose</th></tr>
+<tr><td><code>.fmt_dur(secs)</code></td><td>Format elapsed seconds as human-readable string</td></tr>
+<tr><td><code>.elapsed(t0)</code></td><td>Return seconds since t0</td></tr>
+<tr><td><code>.banner(msg)</code></td><td>Print section-separator banner to console/log</td></tr>
+<tr><td><code>.fit_ladder(formulas, data, ...)</code></td><td>RE-structure fallback ladder: max → no_sub_muscle → uncorr → intercept; return first non-singular fit</td></tr>
+<tr><td><code>.perm_freedman_lane(data, ...)</code></td><td>Manual Freedman-Lane for 2-way mixed model; returns one row per term with F_obs and empirical p</td></tr>
+<tr><td><code>.perm_freedman_lane_3way(data, ...)</code></td><td>Manual Freedman-Lane for 3-way (group×visit×condition) mixed model</td></tr>
+<tr><td><code>.perm_aovperm_3way(data, n_perm, ...)</code></td><td>permuco::aovperm wrapper for within-subject 3-way design with Error(subID/(visit*condition))</td></tr>
+<tr><td><code>.perm_condition_specificity(data, ...)</code></td><td>Permutation null for directional T = |delta_A| − |delta_X|; one row per (target term, comparator)</td></tr>
+<tr><td><code>.assert_2x2_design(d, label)</code></td><td>Guard: stops if group or visit have ≠ 2 levels (required for scalar delta)</td></tr>
+<tr><td><code>.delta_from_fixef(b, target_term, comparator)</code></td><td>Extract T from fixef() of a 3-level model; discovers group/visit level-suffixes dynamically</td></tr>
+<tr><td><code>.extract_obs_tables(m)</code></td><td>Robust extractor of betas (Wald CI) + all four ES families from a fitted lmerMod; two-path extraction with graceful degradation</td></tr>
+<tr><td><code>.extract_betas_robust(m)</code></td><td>Wald-CI beta extractor; does not require the devfun slot</td></tr>
+<tr><td><code>.effects_via_effectsize(m)</code></td><td>Primary ES extraction via effectsize package (Satterthwaite df); throws on failure</td></tr>
+<tr><td><code>.effects_via_F_manual(m)</code></td><td>Fallback ES extraction via F_to_eta2/omega2/f with df.residual(); throws on failure</td></tr>
+<tr><td><code>.extract_obs_tables_lme(m)</code></td><td>Same as .extract_obs_tables but for nlme::lme objects (varPerCell sensitivity)</td></tr>
+<tr><td><code>.compute_es_full(m, eff_names)</code></td><td>Extract all four ES families by named match into eff_names; used inside bootstrap iterations</td></tr>
+<tr><td><code>.cluster_boot_full(d, ...)</code></td><td>Generic cluster bootstrap stratified by group; returns joint [n_boot × n_terms] matrices for betas and all four ES families</td></tr>
+<tr><td><code>.tost_equivalence_in_B(d_B, ...)</code></td><td>TOST for one term: bootstrap η²<sub>p</sub> in comparator, compare upper 90th pct to SESOI</td></tr>
+<tr><td><code>.tost_equivalence_multi_terms(d_X, ...)</code></td><td>Efficient multi-term TOST: single bootstrap run, slice η²<sub>p</sub> matrix per term (mathematically identical to calling .tost_equivalence_in_B once per term)</td></tr>
+<tr><td><code>.pivot_wide_to_long(d_wide, ...)</code></td><td>Convert wide muscle CSV to long format with muscle and data columns; drops NA rows</td></tr>
+<tr><td><code>.test_assumptions(values, cell, ...)</code></td><td>Shapiro-Wilk on residuals + Bartlett across group×visit cells</td></tr>
+<tr><td><code>.breakdown_resid_normality(resid, d, ...)</code></td><td>Per-cell / per-group / per-visit SW tests to localize non-normality</td></tr>
+<tr><td><code>.breakdown_resid_homoscedasticity(resid, d, ...)</code></td><td>Per-cell SD + leave-one-out Bartlett to identify the heteroscedasticity driver cell</td></tr>
+<tr><td><code>.summarize_violation_drivers(muscle, ...)</code></td><td>Summarize violations into a one-row data.frame (normality driver, homoscedasticity driver)</td></tr>
+<tr><td><code>.run_diagnostics(m, d, ...)</code></td><td>Full assumption-check orchestrator: writes diagnostic PNG + assumption CSV + driver summary</td></tr>
+<tr><td><code>.run_sensitivity(d, formulas, ...)</code></td><td>Runs the RE-structure ladder; writes betas/effects CSVs at the first non-singular rung</td></tr>
+<tr><td><code>.run_varPerCell(d, scope, ...)</code></td><td>Fits nlme::lme with varIdent(~1|group*visit); writes betas/effects CSVs</td></tr>
+<tr><td><code>.fdr_family(p_vec, method)</code></td><td>p.adjust with family_size attribute; makes the family size explicit at call sites</td></tr>
+<tr><td><code>.read_perm_primary(path, terms)</code></td><td>Read raw perm CSV; return p_primary per requested term (NA if absent)</td></tr>
+<tr><td><code>.read_spec_contrast(path)</code></td><td>Read directional specificity-contrast CSV; return (Term, comparator, T_obs, p_onetailed)</td></tr>
+<tr><td><code>.spec_family_tbl(df, gate, label)</code></td><td>Append passedGate + dual BH columns to a specificity table</td></tr>
+<tr><td><code>.run_multiple_comparison(out_dirs, ...)</code></td><td>Full STAGE MC orchestrator: Q1, Q2, specificity tables, cross-outcome summary</td></tr>
+</table>
+
+
+<!-- ================================================================ -->
+<h2 id="decisions">11. Key Design Decisions</h2>
+
+<table>
+<tr><th>Decision</th><th>Choice made</th><th>Rationale</th></tr>
+<tr>
+  <td>Permutation method for pooled model</td>
+  <td>Manual Freedman-Lane (not permuco::aovperm)</td>
+  <td>Crossed (subID, muscle) random effects cannot be expressed in Error() strata, which aovperm requires. Manual FL works on any lmer formula.</td>
+</tr>
+<tr>
+  <td>Permutation method for per-muscle model</td>
+  <td>permuco::aovperm primary, manual FL fallback</td>
+  <td>aovperm is faster and handles Error(subID/visit) efficiently; manual FL is the safety net for failures.</td>
+</tr>
+<tr>
+  <td>Specificity statistic</td>
+  <td>Directional T = |delta_A| − |delta_X|, one-tailed permutation</td>
+  <td>The omnibus F on the condition interaction cannot distinguish direction ("A is larger than X" vs "X is larger than A"). The directional statistic matches the scientific question.</td>
+</tr>
+<tr>
+  <td>One joint 3-level model vs. separate A-vs-B and A-vs-C models</td>
+  <td>One joint model on stacked A + B [+ C]</td>
+  <td>delta_A is estimated once and shared across comparators; avoids double-counting Condition A observations and improves estimation efficiency.</td>
+</tr>
+<tr>
+  <td>TOST metric</td>
+  <td>Partial η²<sub>p</sub>, upper 90th percentile of bootstrap</td>
+  <td>Generalized η²<sub>G</sub> via effectsize is unstable on lmer fits (returns NA in nearly every bootstrap iteration). Partial η²<sub>p</sub> is reliable; Cohen's small-effect benchmark (SESOI = 0.01) applies equally to both scales.</td>
+</tr>
+<tr>
+  <td>BH family size is fixed</td>
+  <td>Never shrunk by gating or missing outcomes</td>
+  <td>Dynamically shrinking the family creates a dependency between the significance decision and the correction, unpredictably inflating power. PassedGate cleanly separates "what was tested" from "what should be interpreted."</td>
+</tr>
+<tr>
+  <td>Specificity follow-ups run unconditionally</td>
+  <td>Yes — all specificity models are always fit in STAGE FIT</td>
+  <td>The FDR gate requires the cross-outcome family, which does not exist until STAGE MC runs over all outcomes. Gating inside STAGE FIT would require a two-pass architecture; unconditional fitting preserves the clean STAGE FIT / STAGE MC separation.</td>
+</tr>
+<tr>
+  <td>STAGE FIT / STAGE MC separation</td>
+  <td>All models fit first (raw p on disk); correction applied separately</td>
+  <td>The correction method, SESOI, or alpha can be revised without re-fitting any model. Re-running run_multipleComparison.R alone takes seconds.</td>
+</tr>
+<tr>
+  <td>Dual BH for specificity (gated + all-cells)</td>
+  <td>Both p_fdr_bh and p_fdr_bh_all reported</td>
+  <td>p_fdr_bh is the pre-specified analysis (interaction-first hierarchy applied). p_fdr_bh_all lets readers who prefer no hierarchy inspect unconstrained results without requiring a re-run.</td>
+</tr>
+</table>
+
+<hr>
+<p style="color: #777; font-size: 0.85em;">Auto-generated from source code 2026-05-30. For analysis plan context see <code>analysis_pipeline.txt</code> and <code>analysis_pipeline_change_plan.md</code> in the same directory.</p>
+</body>
+</html>

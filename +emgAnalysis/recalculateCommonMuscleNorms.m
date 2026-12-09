@@ -138,10 +138,14 @@ function data = recalculateCommonMuscleNorms(data, commonMuscles)
                 contains(curdata.data.labels,'L2normNumMuscle');
 
             newName = strcat(curdata.data.labels(paramsToUpdateIdx),'_allMs');
-            newDesp = strcat('Old parameter calculated for all muscles collected in this participant. The corresonding parameter without the _allMs corresponsd to norms calcualted with commonmuscles only',...
-                curdata.data.description(paramsToUpdateIdx));
-            %ideally I would like to update the description too but that's
-            %not allowed right now.
+            %TODO: if the _allMs already exists, don't touch it, otherwise
+            %might keep overwritting it.
+            %TODO: ideally I would like to update the description too using the line below,
+            % but that's not supported in labtool right now (needs a simple labtool
+            % modificiation)
+            % newDesp = strcat('Old parameter calculated for all muscles collected in this participant. The corresonding parameter without the _allMs corresponsd to norms calcualted with commonmuscles only',...
+            %     curdata.data.description(paramsToUpdateIdx));
+            % curdata = curdata.renameParams(curdata.data.labels(paramsToUpdateIdx),newName, newDesp);
             curdata = curdata.renameParams(curdata.data.labels(paramsToUpdateIdx),newName);
                         
             %first remove extra empty space

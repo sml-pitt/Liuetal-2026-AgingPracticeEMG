@@ -1,4 +1,4 @@
-function dataTable = prepDataForR(t, Ids, saveData, resDir, savePrefix)
+function dataTable = obsolete_prepDataForR(t, Ids, saveData, resDir, savePrefix)
 % Prepare a datatable
 % 
 % [OUTPUTARGS]:
@@ -18,7 +18,7 @@ function dataTable = prepDataForR(t, Ids, saveData, resDir, savePrefix)
 %       under [resDir savePrefix 'dataForR.csv']
 %
 % Examples: 
-% dataTable = utils.prepDataForR(t, [OAIds,YAIds], saveResAndFigure, resDir, 'gaitSpeedAll_')
+% dataTable = utils.obsolete_prepDataForR(t, [OAIds,YAIds], saveResAndFigure, resDir, 'gaitSpeedAll_')
 % 
 % See also: utils.twoWayMixedAnova or secondaryAnalysis/Step8_AnalysisSec_DTYAvsOA.m
 %

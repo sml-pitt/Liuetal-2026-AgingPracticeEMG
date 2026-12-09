@@ -1,4 +1,4 @@
-function f = plotScatterWith1Y(xdata, ydata, xdataNames, ydataName, numSubPltRows, numSubPltCols, subPltLocs, sgtitleStr,saveResAndFigure,resDir, saveFileName)
+function f = obsolete_plotScatterWith1Y(xdata, ydata, xdataNames, ydataName, numSubPltRows, numSubPltCols, subPltLocs, sgtitleStr,saveResAndFigure,resDir, saveFileName)
     %Plot scatter plots for each columns in x against y
     %
     % [OUTPUTARGS]:
@@ -29,7 +29,7 @@ function f = plotScatterWith1Y(xdata, ydata, xdataNames, ydataName, numSubPltRow
     %       save to [resDir filesep saveFileName '.png']
     %
     % Examples: 
-    %         utils.plotScatterWith1Y(rbansVars,mainData.improvementsNorm.EarlyAdaptation(1,:)',...
+    %         utils.obsolete_plotScatterWith1Y(rbansVars,mainData.improvementsNorm.EarlyAdaptation(1,:)',...
     %         rbansNames,'SavingIndex(normalized)',2, 4, subPltLocs, ...
     %         'RBANS (General Cognition) vs Savings in OA',saveResAndFigure,...
     %         resDir, 'RBANS_vsSavings')

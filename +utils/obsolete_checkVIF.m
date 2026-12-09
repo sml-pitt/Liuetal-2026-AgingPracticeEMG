@@ -1,4 +1,4 @@
-function vifVal = checkVIF(Data, varNamesToCheck)
+function vifVal = obsolete_checkVIF(Data, varNamesToCheck)
     %[Input]
     %    - Data: a table of data where each column = 1 variable,
     %       and rows = 336 (12 subinterval *28 muscles flattended)

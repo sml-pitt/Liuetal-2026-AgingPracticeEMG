@@ -239,8 +239,8 @@ if getGroup
     for j = 1:size(Data,2) %for each column, compare each row
         fprintf('var %d \n', j)
         curData = reshape(cell2mat(Data(:,j)),[],3); %TOD: this only works since practice session has no data
-        cosAcrossSession = utils.cosine_nan(curData)
-        correAcrossSession = utils.cosine_nan(curData)
+        cosAcrossSession = utils.obsolete_cosine_nan(curData)
+        correAcrossSession = utils.obsolete_cosine_nan(curData)
         vifVal = vif(curData)
         %visualize the magnitude change, the data should follow the y=x line
         %closely
@@ -256,9 +256,9 @@ if getGroup
         xlabel('Visit1'); ylabel('Visit3');
     
         %measure the difference in size
-        diffnorm = utils.vecnorm_nan([diff(curData,1,2), curData(:,3)-curData(:,1)]) %2-1, 3-2, 3-1
+        diffnorm = utils.obsolete_vecnorm_nan([diff(curData,1,2), curData(:,3)-curData(:,1)]) %2-1, 3-2, 3-1
         %norm difference relative to each norm
-        diffnormPerc = diffnorm./utils.vecnorm_nan(curData)
+        diffnormPerc = diffnorm./utils.obsolete_vecnorm_nan(curData)
     end
     
     if saveResAndFigure
@@ -365,8 +365,8 @@ for vIdx = 1:numel(visitNum)
             [~,~,~,Data2{3},~] = subjectsToPlot{vIdx,i}.plotCheckerboards(newLabelPrefix,TMPostEarlyEp,fh,ph2(1,3),refEp,flip, groupSummMethod); 
             title('AE2(TMPost - TMBase)')
             eval(['groupSumFun=@(x) ' groupSummMethod '(x,4);']);
-            AEScalar(flip,i,1) = utils.vecnorm_nan(reshape(groupSumFun(Data{3}),[],1)); %norm of a matrix doesn't work well. first reshape into a column vector then compute vecnorm
-            AEScalar(flip,i,2) = utils.vecnorm_nan(reshape(groupSumFun(Data2{3}),[],1));
+            AEScalar(flip,i,1) = utils.obsolete_vecnorm_nan(reshape(groupSumFun(Data{3}),[],1)); %norm of a matrix doesn't work well. first reshape into a column vector then compute vecnorm
+            AEScalar(flip,i,2) = utils.obsolete_vecnorm_nan(reshape(groupSumFun(Data2{3}),[],1));
             plotsToScale = {ph, ph2}; %adjust the yticklabels and color limit to be consistent across sub figures.
             for subPh = plotsToScale
                 ph = subPh{1};
@@ -384,8 +384,8 @@ for vIdx = 1:numel(visitNum)
             % exactly the same, if we run the cosine on baseline removed
             % data, we will be comparing TMBase with a vector of 0s, which
             % won't give us cos = 1.
-            cosAEWtBaseline(flip,i,1) = utils.cosine_nan(reshape(groupSumFun(Data{1}),[],1),reshape(groupSumFun(Data{2}),[],1));
-            cosAEWtBaseline(flip,i,2) = utils.cosine_nan(reshape(groupSumFun(Data2{1}),[],1),reshape(groupSumFun(Data2{2}),[],1));
+            cosAEWtBaseline(flip,i,1) = utils.obsolete_cosine_nan(reshape(groupSumFun(Data{1}),[],1),reshape(groupSumFun(Data{2}),[],1));
+            cosAEWtBaseline(flip,i,2) = utils.obsolete_cosine_nan(reshape(groupSumFun(Data2{1}),[],1),reshape(groupSumFun(Data2{2}),[],1));
               
             %TODO: add delta adapt magnitude, save to var
             if saveResAndFigure
@@ -614,11 +614,11 @@ for vIdx = 1:numel(visitNum)
             %To improve/Improvement: could remove to simply. this was not really used in next level, will check again in
             %next level
             %check Pablo's model: adapt vs non adapt; 
-            vifVal = utils.checkVIF(Data,{'Adapt','NonAdapt'}); %this is low for per leg; in asym, this is 4.58 potentially colinear
+            vifVal = utils.obsolete_checkVIF(Data,{'Adapt','NonAdapt'}); %this is low for per leg; in asym, this is 4.58 potentially colinear
             allvif{vIdx,1}(flip,i) = vifVal{:,1}; %just get one number because they are identical when there is only 2 variables
 
             %check the nonadapt vs estimated adapt from flipping the leg (should be related?)
-            vifVal = utils.checkVIF(Data,{'AdaptSwapLeg','NonAdapt'}); %this is low still; remains low for asym
+            vifVal = utils.obsolete_checkVIF(Data,{'AdaptSwapLeg','NonAdapt'}); %this is low still; remains low for asym
             allvif{vIdx,2}(flip,i) = vifVal{:,1};
             if any(vifVal{:,:}>vifthreshold)
                 warning('High colinearity found between AdaptSwapLeg and nonadapt for %s %s.', subjectsToPlotID{vIdx,i},visitNum{vIdx});
@@ -626,7 +626,7 @@ for vIdx = 1:numel(visitNum)
             end
 
             %Pablo's model with env: adapt, non adapt, env
-            vifVal = utils.checkVIF(Data,{'Adapt','NonAdapt','EnvTranOGminusTM'}); %this is low still; Adapt and NonAdapt is in (4.5, 5) for asym
+            vifVal = utils.obsolete_checkVIF(Data,{'Adapt','NonAdapt','EnvTranOGminusTM'}); %this is low still; Adapt and NonAdapt is in (4.5, 5) for asym
             allvif{vIdx,3}(flip,i,:) = vifVal{:,:};
             if any(vifVal{:,:}>vifthreshold)
                 warning('High colinearity found between adapt, nonadapt, and EnvTranOGminusTM for %s %s.', subjectsToPlotID{vIdx,i},visitNum{vIdx});
@@ -634,14 +634,14 @@ for vIdx = 1:numel(visitNum)
             end
 
             %Dulce's model: react vs context
-            vifVal = utils.checkVIF(Data,{'ReactiveTMBaseRmd','ContextualTMBaseRmd'}); %this is slightly higher but still <2; for asym, 2.7
+            vifVal = utils.obsolete_checkVIF(Data,{'ReactiveTMBaseRmd','ContextualTMBaseRmd'}); %this is slightly higher but still <2; for asym, 2.7
             allvif{vIdx,4}(flip,i) = vifVal{:,1};
             if any(vifVal{:,:}>vifthreshold)
                 warning('High colinearity found between reactive and contextual with TMBaseRmd for %s %s.', subjectsToPlotID{vIdx,i},visitNum{vIdx});
                 vifVal
             end
 
-            vifVal = utils.checkVIF(Data,{'Reactive','Contextual'}); %this is slightly higher but still <2; for asym, 2.7
+            vifVal = utils.obsolete_checkVIF(Data,{'Reactive','Contextual'}); %this is slightly higher but still <2; for asym, 2.7
             allvif{vIdx,5}(flip,i) = vifVal{:,1};
             if any(vifVal{:,:}>vifthreshold)
                 warning('High colinearity found between reactive and contextual for %s %s.', subjectsToPlotID{vIdx,i},visitNum{vIdx});
@@ -649,14 +649,14 @@ for vIdx = 1:numel(visitNum)
             end
 
             %check the voltage version
-            vifVal = utils.checkVIF(Data,{'VReactiveTMBaseRmd','VContextualTMBaseRmd'}); %this is slightly higher but still <2; for asym, 2.7
+            vifVal = utils.obsolete_checkVIF(Data,{'VReactiveTMBaseRmd','VContextualTMBaseRmd'}); %this is slightly higher but still <2; for asym, 2.7
             allvif{vIdx,6}(flip,i) = vifVal{:,1};
             if any(vifVal{:,:}>vifthreshold)
                 warning('High colinearity found between Voltage reactive and Voltage contextual with TMBaseRmd for %s %s.', subjectsToPlotID{vIdx,i},visitNum{vIdx});
                 vifVal
             end
 
-            vifVal = utils.checkVIF(Data,{'VReactive','VContextual'}); %this is slightly higher but still <2; for asym, 2.7
+            vifVal = utils.obsolete_checkVIF(Data,{'VReactive','VContextual'}); %this is slightly higher but still <2; for asym, 2.7
             allvif{vIdx,7}(flip,i) = vifVal{:,1};
             if any(vifVal{:,:}>vifthreshold)
                 warning('High colinearity found between Voltage reactive and Voltage contextual for %s %s.', subjectsToPlotID{vIdx,i},visitNum{vIdx});
@@ -666,7 +666,7 @@ for vIdx = 1:numel(visitNum)
             if contains(subjectsToPlotID{vIdx,i},'Group') %only run it for group data to get a sense, not using these regressors for now.
                 %Exploratory: is the NonAdaptWtEnvTrans similar to EnvTrans +
                 %nonadapt
-                utils.checkVIF(Data,{'NonAdaptWtEnvTrans','NonAdapt','EnvTranOGminusTM'}) %this is slightly higher but still <2; remains low for asym
+                utils.obsolete_checkVIF(Data,{'NonAdaptWtEnvTrans','NonAdapt','EnvTranOGminusTM'}) %this is slightly higher but still <2; remains low for asym
                 %now check vif with the addition
                 vif([Data{:,'NonAdaptWtEnvTrans'},Data{:,'NonAdapt'}+Data{:,'EnvTranOGminusTM'}])
                 %alsocheck for corrcef and cosine
@@ -675,7 +675,7 @@ for vIdx = 1:numel(visitNum)
                 %correlated)
                 corrcoef([Data{:,'NonAdaptWtEnvTrans'},Data{:,'NonAdapt'}+Data{:,'EnvTranOGminusTM'}])
                 corrcoef(Data{:,{'NonAdaptWtEnvTrans','NonAdapt','EnvTranOGminusTM'}})
-                utils.cosine_nan(Data{:,{'NonAdaptWtEnvTrans','NonAdapt','EnvTranOGminusTM'}})
+                utils.obsolete_cosine_nan(Data{:,{'NonAdaptWtEnvTrans','NonAdapt','EnvTranOGminusTM'}})
                 %Results: the NonAdaptWtEnvTrans is very different from
                 %EnvTrans + nonadapt, the response is not simply change
                 %environmetn plus also washout the adaptation, it's a more
@@ -771,12 +771,12 @@ for vIdx = 1:numel(visitNum)
                 for bout = 1:4
                     %first get the data without baseline removeal
                     [~,~,~,data,~] = subjectsToPlot{vIdx,i}.plotCheckerboards(newLabelPrefix,ep{vIdx}(strcmp(ep{vIdx}.Properties.ObsNames,['TMPost' num2str(bout) '_{Early}']),:),fh,ph(1,bout*2),[],flip, groupSummMethod);
-                    cosAEWtBaseline_TMpractice(flip,i,bout) = utils.cosine_nan(data_tmbase, reshape(groupSumFun(data),[],1));
+                    cosAEWtBaseline_TMpractice(flip,i,bout) = utils.obsolete_cosine_nan(data_tmbase, reshape(groupSumFun(data),[],1));
                     %next get the TMPost with baseline removed, to compute
                     %aftereffect magnitude.
                     [~,~,~,data,~] = subjectsToPlot{vIdx,i}.plotCheckerboards(newLabelPrefix,ep{vIdx}(strcmp(ep{vIdx}.Properties.ObsNames,['TMPost' num2str(bout) '_{Early}']),:),fh,ph(1,bout*2+1),refEp,flip, groupSummMethod);
                     title(['TMPost' num2str(bout) '_{Early} - TMBase']) %change subplot title to indicate this is baseline removed
-                    AEScalar_TMpractice(flip,i,bout) = utils.vecnorm_nan(reshape(groupSumFun(data),[],1));
+                    AEScalar_TMpractice(flip,i,bout) = utils.obsolete_vecnorm_nan(reshape(groupSumFun(data),[],1));
                 end                
                 clear data_tmbase data
                 

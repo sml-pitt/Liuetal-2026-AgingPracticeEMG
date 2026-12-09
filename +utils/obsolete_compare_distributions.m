@@ -1,10 +1,10 @@
-function [bestfit, AICs, BICs]=compare_distributions(data, varname, plotRes)
+function [bestfit, AICs, BICs]=obsolete_compare_distributions(data, varname, plotRes)
 % COMPARE_DISTRIBUTIONS
 % Compares Normal, Laplace, t, Gamma, and Gamma(log(y)) distribution fits
 %
 % USAGE:
-%   compare_distributions(y, 'y')
-%   compare_distributions(residuals, 'Residuals')
+%   obsolete_compare_distributions(y, 'y')
+%   obsolete_compare_distributions(residuals, 'Residuals')
 %
 % INPUT:
 %   data    - vector of observations (your y, x1, x2, or residuals)

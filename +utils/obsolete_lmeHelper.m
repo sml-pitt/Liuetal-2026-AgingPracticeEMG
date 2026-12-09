@@ -1,4 +1,4 @@
-classdef lmeHelper
+classdef obsolete_lmeHelper
 %LMEHELPER Summary of this function goes here
 % 
 % [OUTPUTARGS] = LMEHELPER(INPUTARGS) Explain usage here
@@ -105,7 +105,7 @@ classdef lmeHelper
             if ~isempty(groupVars)
                 % plot residual vs fittede by group, if groupingvar
                 % provided
-                utils.lmeHelper.plotResidualsByGroups(lme, lme.Variables, groupVars, ...
+                utils.obsolete_lmeHelper.plotResidualsByGroups(lme, lme.Variables, groupVars, ...
                     'SaveFig', saveResAndFigure, ...        % Save the figure
                     'SavePath', [savePath 'resid_diagnosis_resVsFittedByGrp']);
                 %                 'PlotType', 'subplots', ...
@@ -250,9 +250,9 @@ classdef lmeHelper
 
                 % Create plots based on type
                 if strcmp(opts.PlotType, 'overlay')
-                    utils.lmeHelper.createOverlayPlot(res, fitted_vals, group_idx, combo_labels, opts);
+                    utils.obsolete_lmeHelper.createOverlayPlot(res, fitted_vals, group_idx, combo_labels, opts);
                 else
-                    utils.lmeHelper.createSubplots(res, fitted_vals, group_idx, combo_labels, opts, group_vars);
+                    utils.obsolete_lmeHelper.createSubplots(res, fitted_vals, group_idx, combo_labels, opts, group_vars);
                 end
             end
 
@@ -394,15 +394,15 @@ classdef lmeHelper
             opts = p.Results;
 
             % Validate variables exist
-            utils.lmeHelper.validateVariables(data, y_var, x_vars, opts.GroupVars);
+            utils.obsolete_lmeHelper.validateVariables(data, y_var, x_vars, opts.GroupVars);
 
             % Get grouping information
             if isempty(opts.GroupVars)
                 % No grouping - single plot per x variable
-                utils.lmeHelper.plotWithoutGrouping(data, y_var, x_vars, opts);
+                utils.obsolete_lmeHelper.plotWithoutGrouping(data, y_var, x_vars, opts);
             else
                 % With grouping - multiple subplots
-                utils.lmeHelper.plotWithGrouping(data, y_var, x_vars, opts);
+                utils.obsolete_lmeHelper.plotWithGrouping(data, y_var, x_vars, opts);
             end
         end
 
@@ -425,7 +425,7 @@ classdef lmeHelper
                 x = x(valid);
                 y = y(valid);
 
-                utils.lmeHelper.plotLinearityPanel(x, y, x_vars{i}, y_var, '', opts);
+                utils.obsolete_lmeHelper.plotLinearityPanel(x, y, x_vars{i}, y_var, '', opts);
             end
 
             if ~isempty(opts.sgTitleSuffix)
@@ -486,7 +486,7 @@ classdef lmeHelper
                     end
                     combo_title = strjoin(title_parts, ' - ');
 
-                    utils.lmeHelper.plotLinearityPanel(x, y, x_var, y_var, combo_title, opts);
+                    utils.obsolete_lmeHelper.plotLinearityPanel(x, y, x_var, y_var, combo_title, opts);
                 end
 
                 if ~isempty(opts.sgTitleSuffix)
@@ -583,7 +583,7 @@ classdef lmeHelper
 
             %% Compute slopes and p-values for slope=0
             %define the function handle
-            computeSlope = @(varName, c1, c2) utils.lmeHelper.computeSimpleSlope(lme, b, ci, coefNames, varName, char(c1), char(c2), C1name, C2name);
+            computeSlope = @(varName, c1, c2) utils.obsolete_lmeHelper.computeSimpleSlope(lme, b, ci, coefNames, varName, char(c1), char(c2), C1name, C2name);
             
             slopes = cell(1,numel(contVarNames));
             for k = 1:numel(contVarNames)   
@@ -600,12 +600,12 @@ classdef lmeHelper
             
             %% Pairwise comparisons
             for k  = 1:numel(contVarNames) 
-                [slopes{k}.PairwiseP,slopes{k}.PairwiseContrast] = utils.lmeHelper.pairwiseSlopeTest(lme, coefNames, b, ci, contVarNames{k}, C1levels, C2levels, C1name, C2name);
+                [slopes{k}.PairwiseP,slopes{k}.PairwiseContrast] = utils.obsolete_lmeHelper.pairwiseSlopeTest(lme, coefNames, b, ci, contVarNames{k}, C1levels, C2levels, C1name, C2name);
             end
 
             %% Plot simple slopes with significance from slope=0
             for k  = 1:numel(contVarNames) 
-                fs(k) = utils.lmeHelper.plotSlopes(slopes{k}.slope, contVarNames{k}, C1name, C2name);
+                fs(k) = utils.obsolete_lmeHelper.plotSlopes(slopes{k}.slope, contVarNames{k}, C1name, C2name);
             end
         end
 
@@ -617,9 +617,9 @@ classdef lmeHelper
 %             idx_C1   = strcmp(coefNames,[c1VarName '_' c1 ':' contVarName]);
 %             idx_C2   = strcmp(coefNames,[c2VarName '_' c2 ':' contVarName]);
 %             idx_3way = strcmp(coefNames,[c1VarName '_' c1 ':' c2VarName '_' c2 ':' contVarName]);
-            idx_C1 = ismember(coefNames, utils.lmeHelper.build2wayContrast(c1VarName, c1, contVarName,[]));                    
-            idx_C2 = ismember(coefNames, utils.lmeHelper.build2wayContrast(c2VarName, c2, contVarName,[]));        
-            idx_3way = ismember(coefNames, utils.lmeHelper.build3wayContrast(c1VarName, c1, c2VarName, c2, contVarName));
+            idx_C1 = ismember(coefNames, utils.obsolete_lmeHelper.build2wayContrast(c1VarName, c1, contVarName,[]));                    
+            idx_C2 = ismember(coefNames, utils.obsolete_lmeHelper.build2wayContrast(c2VarName, c2, contVarName,[]));        
+            idx_3way = ismember(coefNames, utils.obsolete_lmeHelper.build3wayContrast(c1VarName, c1, c2VarName, c2, contVarName));
             L([idx_main | idx_C1 | idx_C2 | idx_3way]) = 1;
             slope = sum(b(logical(L)));
             ciL = sum(ci(logical(L),1)); %not sure if I trust this.
@@ -648,9 +648,9 @@ classdef lmeHelper
 %                     idx_3way = strcmp(coefNames,[c1VarName '_' char(C1levels(i)) ':' c2VarName '_' char(C2levels(j)) ':' varName]) | ...
 %                         strcmp(coefNames,[c1VarName '_' char(C1levels(i)) ':' varName ':' c2VarName '_' char(C2levels(j))]) | ...
 %                         strcmp(coefNames,[c2VarName '_' char(C2levels(j)) ':' varName ':' c1VarName '_' char(C1levels(i))]);
-                    idx_C1 = ismember(coefNames, utils.lmeHelper.build2wayContrast(c1VarName, C1levels{i}, varName,[]));                    
-                    idx_C2 = ismember(coefNames, utils.lmeHelper.build2wayContrast(c2VarName, C2levels{j}, varName,[]));
-                    idx_3way = ismember(coefNames, utils.lmeHelper.build3wayContrast(c1VarName, C1levels{i}, c2VarName, C2levels{j}, varName));
+                    idx_C1 = ismember(coefNames, utils.obsolete_lmeHelper.build2wayContrast(c1VarName, C1levels{i}, varName,[]));                    
+                    idx_C2 = ismember(coefNames, utils.obsolete_lmeHelper.build2wayContrast(c2VarName, C2levels{j}, varName,[]));
+                    idx_3way = ismember(coefNames, utils.obsolete_lmeHelper.build3wayContrast(c1VarName, C1levels{i}, c2VarName, C2levels{j}, varName));
                     L = zeros(1,length(coefNames));
                     L([idx_main | idx_C1 | idx_C2 | idx_3way]) = 1;
                     coefNames(logical(L))

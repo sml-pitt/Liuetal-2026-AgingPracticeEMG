@@ -19,7 +19,7 @@
 #     because it's a 3-row family, not a pooled across-muscles family).
 #     The FDR-augmented table is written to a SEPARATE file
 #     r_perm_fdr_<dataType>.csv with the same column schema as the Q2
-#     pooled FDR file produced by .fdr_correct_pooled() (muscle column
+#     pooled FDR file produced by obsolete_fdr_correct_pooled() (muscle column
 #     prepended, with muscle="allMs"). The plain r_perm_<dataType>.csv
 #     keeps the SAME schema as the per-muscle r_perm_<dataType>_<muscle>.csv
 #     files emitted by run_one_muscle (no FDR columns), so downstream
@@ -290,12 +290,12 @@
 
   # ----- BH-FDR across the 3 model terms on p_primary -----
   # Q1 has a tiny family (3 terms), so FDR is computed here rather than
-  # going through .fdr_correct_pooled() which is built for the Q2
+  # going through obsolete_fdr_correct_pooled() which is built for the Q2
   # across-muscles pool. To keep downstream readers simple, we DO NOT
   # fold the FDR columns into perm_tbl (that would make the per-muscle
   # perm CSV schemas differ between Q1 and Q2). Instead we build a
   # separate perm_fdr_tbl that mirrors EXACTLY the schema that
-  # .fdr_correct_pooled() writes for Q2:
+  # obsolete_fdr_correct_pooled() writes for Q2:
   #   muscle, Term, F_obs, `manual_FL P(>F)`, n_perm_eff,
   #   `aovperm P(>F)`, p_primary, p_primary_source, p_fdr_bh, n_tests
   # The `muscle` column is set to "allMs" for all rows.
@@ -313,7 +313,7 @@
     perm_fdr_tbl$p_fdr_bh <- NA_real_
     perm_fdr_tbl$n_tests  <- NA_integer_
   }
-  # Reorder columns to match .fdr_correct_pooled() exactly:
+  # Reorder columns to match obsolete_fdr_correct_pooled() exactly:
   # front: muscle, Term; tail: p_fdr_bh, n_tests; everything else
   # preserved in between, in its original order.
   .front <- c("muscle", "Term")
@@ -341,7 +341,7 @@
   # reads per-muscle perm files can use the same reader here.
   write.csv(perm_tbl,          outpath("perm"),         row.names = FALSE)
   # r_perm_fdr_<dataType>.csv  -- same schema as the pooled FDR file
-  # produced by .fdr_correct_pooled() for Q2 (muscle column = "allMs",
+  # produced by obsolete_fdr_correct_pooled() for Q2 (muscle column = "allMs",
   # plus p_fdr_bh and n_tests). Downstream code that reads the pooled
   # FDR file for Q2 can use the same reader here.
   write.csv(perm_fdr_tbl,      outpath("perm_fdr"),     row.names = FALSE)

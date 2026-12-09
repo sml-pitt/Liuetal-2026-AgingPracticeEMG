@@ -97,9 +97,9 @@ for j = 1:numel(dataNames) %for each column, compare each row
         boxplot(curData);
         
         %measure the difference in size
-        baseDiffNorm(rmOutlier+1,j,:) = utils.vecnorm_nan([diff(curData,1,2), curData(:,3)-curData(:,1)]); %2-1, 3-2, 3-1
+        baseDiffNorm(rmOutlier+1,j,:) = utils.obsolete_vecnorm_nan([diff(curData,1,2), curData(:,3)-curData(:,1)]); %2-1, 3-2, 3-1
         %norm change as a relative to the day1 norm
-        baseDiffNormPerc(rmOutlier+1,j,:) = squeeze(baseDiffNorm(rmOutlier+1,j,:))'./utils.vecnorm_nan(curData(:,1));
+        baseDiffNormPerc(rmOutlier+1,j,:) = squeeze(baseDiffNorm(rmOutlier+1,j,:))'./utils.obsolete_vecnorm_nan(curData(:,1));
     end
 end
 

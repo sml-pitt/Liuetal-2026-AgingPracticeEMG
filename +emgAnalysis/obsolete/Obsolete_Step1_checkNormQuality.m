@@ -3,7 +3,7 @@ close all; clear all; clc
 
 saveResAndFigure     = false;
 byLegOrAsym          = emgAnalysis.legDatType.bothLegs;
-rmBadMuscleMethod    = emgAnalysis.rmBadMscMtd.conservative;
+rmBadMuscleMethod    = emgAnalysis.obsolete_rmBadMscMtd.conservative;
 rmquartileOutlierMtd = emgAnalysis.rmQuartOutlierMtd.y;
 rmDatasheetBadOnly = true;
 

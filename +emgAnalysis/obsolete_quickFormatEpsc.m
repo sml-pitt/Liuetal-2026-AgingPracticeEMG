@@ -1,4 +1,4 @@
-function quickFormatEpsc(path)
+function obsolete_quickFormatEpsc(path)
     close all;
     uiopen(path,1)
     s = findobj('type','legend'); delete(s)

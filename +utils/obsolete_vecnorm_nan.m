@@ -1,5 +1,5 @@
-function n = vecnorm_nan(v,p)
-    % vecnorm_nan - Vector norm ignoring NaN values
+function n = obsolete_vecnorm_nan(v,p)
+    % obsolete_vecnorm_nan - Vector norm ignoring NaN values
     %
     % Input: 
     %   - v: the vector to compute norm from

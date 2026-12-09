@@ -196,9 +196,9 @@ end
 fdr_corrected_p = emgAnalysis.aiUtils.bh_fdr([perm_ps_grp;perm_ps_visit;perm_ps_interact], alpha);
 
 %extract corrected p-values per variable
-fdr_grp   = emgAnalysis.aiUtils.subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (grp_idx_from_r-1));
-fdr_vis = emgAnalysis.aiUtils.subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (vis_idx_from_r-1));
-fdr_interaction = emgAnalysis.aiUtils.subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (interaction_idx_from_r-1));
+fdr_grp   = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (grp_idx_from_r-1));
+fdr_vis = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (vis_idx_from_r-1));
+fdr_interaction = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (interaction_idx_from_r-1));
 
 %% Plot the results, key effect size
 %sample size + interaction, then per main effect.

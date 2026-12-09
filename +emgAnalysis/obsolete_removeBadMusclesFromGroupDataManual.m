@@ -1,4 +1,4 @@
-function [dataYA, dataOA, muscleToRemove, rmStats]=removeBadMusclesFromGroupDataManual(dataYA, dataOA, groupNameFormatted, visitNameFormatted, rmBadMuscleMethod, rmquartileOutlierMtd, justifiedOnly, dataPath)
+function [dataYA, dataOA, muscleToRemove, rmStats]=obsolete_removeBadMusclesFromGroupDataManual(dataYA, dataOA, groupNameFormatted, visitNameFormatted, rmBadMuscleMethod, rmquartileOutlierMtd, justifiedOnly, dataPath)
     % Remove bad muscles from the groupAdaptationData objects that are in
     % the struct of dataYA and dataOA. Remove bad muscles by marking the
     % muscle data itself, the normalized version, and all relevant norms as
@@ -33,7 +33,7 @@ function [dataYA, dataOA, muscleToRemove, rmStats]=removeBadMusclesFromGroupData
     %       manner. See output from NIRS_Automaticity\+emgAnalysis\loadGroupData.m
     %   - visitNameFormatted: cell array ofr visit names (e.g., pre,
     %       practice, post). See output from NIRS_Automaticity\+emgAnalysis\loadGroupData.m
-    %   - rmBadMuscleMethod: Enum of class emgAnalysis.rmBadMscMtd. 3 options, 
+    %   - rmBadMuscleMethod: Enum of class emgAnalysis.obsolete_rmBadMscMtd. 3 options, 
     %           the last 2 correspond to columns in the bad
 	%           muscle excel sheet:aggressive = "RemoveAnyWithSuspecion_ShouldConsiderExcludingByLeg_decisionMad"]
     %           or conservative "Conservative_ShouldConsiderExcludingByLeg_decisionMadeBySLOn3_9"], ["badMuscles"]);

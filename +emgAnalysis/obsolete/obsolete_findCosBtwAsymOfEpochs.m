@@ -36,7 +36,7 @@ function cosAsym = findCosBtwAsymOfEpochs(Data, idVarNames, dpVarNames)
     %the reshape g odown by column, puts data in [col1; col2; etc];)
     % asym_trans1 = asymData{4}(:,1:numLabels/2);
     
-    cosAsym = utils.cosine_nan(idvars,dpVars);
+    cosAsym = utils.obsolete_cosine_nan(idvars,dpVars);
     cosAsym = array2table(cosAsym);
     cosAsym.Properties.VariableNames = strcat('CosWith',dpVarNames);
     cosAsym.Properties.RowNames = idVarNames %print it out

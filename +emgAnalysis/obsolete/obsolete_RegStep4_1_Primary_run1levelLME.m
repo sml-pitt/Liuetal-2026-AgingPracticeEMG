@@ -12,7 +12,7 @@ getGroup = 0 ; getIndiv = 1;
 saveResAndFigure = false;
 byLegOrAsym = emgAnalysis.legDatType.bothLegs; %1=all muscle, 2 = asym
 rmquartileOutlierMtd = emgAnalysis.rmQuartOutlierMtd.none;
-rmBadMs = emgAnalysis.rmBadMscMtd.none;
+rmBadMs = emgAnalysis.obsolete_rmBadMscMtd.none;
 
 [n_subjects,visitName,resDir,yaData,oaData, data_bothleg, data_asym] = emgAnalysis.Step2_1_loadEMGDataForReg(localData,getGroup,getIndiv);
 
@@ -92,12 +92,12 @@ for rmIdx = 1%:3 %in order: none, hardcut3, 3MAD, 3SD
             saveResAndFigure,[assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod)]);
 
         % Visualize the variables in the model + generate descriptive stats
-        dataDescriptiveStats{rmIdx,m} = utils.visualizeDistributions(dataTbl, {'EarlyAda', 'Reactive', 'Contextual'},...
+        dataDescriptiveStats{rmIdx,m} = utils.obsolete_visualizeDistributions(dataTbl, {'EarlyAda', 'Reactive', 'Contextual'},...
             'GroupBy', 'visitFormatted',...
             'SaveFigs', saveResAndFigure, ...          % Save figures
             'SavePath', [assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod) 'groupByVisit'],...
             'sgTitleSuffix',sprintf('Data=%s,Rm=%s',char(byLegOrAsym),char(rmMethod)));
-        dataDescriptiveStats{rmIdx,m} = utils.visualizeDistributions(dataTbl, {'EarlyAda', 'Reactive', 'Contextual'},...
+        dataDescriptiveStats{rmIdx,m} = utils.obsolete_visualizeDistributions(dataTbl, {'EarlyAda', 'Reactive', 'Contextual'},...
             'GroupBy', 'group',...
             'SaveFigs', saveResAndFigure, ...          % Save figures
             'SavePath', [assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod) 'groupByAgeGrp'],...
@@ -111,7 +111,7 @@ for rmIdx = 1%:3 %in order: none, hardcut3, 3MAD, 3SD
         fprintf('EarlyAda range: [%.3f, %.3f]\n', min(dataTbl.EarlyAda), max(dataTbl.EarlyAda));
 
         %% Step 3.2., let's first check for linearity
-        utils.lmeHelper.checkLinearity(dataTbl, 'EarlyAda', {'Reactive', 'Contextual'}, ...
+        utils.obsolete_lmeHelper.checkLinearity(dataTbl, 'EarlyAda', {'Reactive', 'Contextual'}, ...
             'GroupVars', {'group', 'visitFormatted'},...
             'SaveFigs', saveResAndFigure, ...          % Save figures
             'SavePath', [assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod)],...
@@ -247,11 +247,11 @@ for rmIdx = 1%:3 %in order: none, hardcut3, 3MAD, 3SD
             curMdl = allLmes{rmIdx,mdl,m};
                 %check model assumptions from the residual, also try to identify if the
             %residual pattern comes from specific group/visit or commonMuscles
-            utils.lmeHelper.checkAssumptions(curMdl, sprintf('ByGpVisitsRandInterOnly Data=%s, Rm=%s, Mdl=%s',char(byLegOrAsym),char(rmMethod),mdlName),...
+            utils.obsolete_lmeHelper.checkAssumptions(curMdl, sprintf('ByGpVisitsRandInterOnly Data=%s, Rm=%s, Mdl=%s',char(byLegOrAsym),char(rmMethod),mdlName),...
                 saveResAndFigure, [assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod) 'ByGpVisits_' mdlName],...
                 {'group','visitFormatted'},{'Reactive','Contextual'});
 
-            utils.lmeHelper.plotResidualsByGroups(curMdl, curMdl.Variables, {'muscleNameOnly'}, ...
+            utils.obsolete_lmeHelper.plotResidualsByGroups(curMdl, curMdl.Variables, {'muscleNameOnly'}, ...
                 'SaveFig', saveResAndFigure, ...        % Save the figure
                 'SavePath', [assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod) 'BycommonMuscles_' mdlName 'resid_diagnosis_resVsFittedByGrp']);
 
@@ -259,7 +259,7 @@ for rmIdx = 1%:3 %in order: none, hardcut3, 3MAD, 3SD
             %more ways to visualize the residuals + do a statistial test
             residTable = dataTbl(:,{'group','SubID','visitFormatted','muscleLabels','muscleNameOnly'});
             residTable.(['resid' mdlName]) = residuals(curMdl);
-            residStats = utils.visualizeDistributions(residTable, {['resid' mdlName]},...
+            residStats = utils.obsolete_visualizeDistributions(residTable, {['resid' mdlName]},...
                 'GroupBy', 'visitFormatted',...
                 'SaveFigs', saveResAndFigure, ...          % Save figures
                 'SavePath', [assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod) 'resid_distr_' mdlName],...
@@ -270,13 +270,13 @@ for rmIdx = 1%:3 %in order: none, hardcut3, 3MAD, 3SD
             %link fucntion applied between x and y which means y ~log(x) but
             %this doesn't mean we can log(resid) and expect it to follow a
             %gamma distribution.
-            [bestFits{rmIdx,mdl,m}, aics{rmIdx,mdl,m}, bics{rmIdx,mdl,m}] = utils.compare_distributions(residTable.(['resid' mdlName]),sprintf('Rmidx=%d, Mdl=%d, MdlName=%s',rmIdx,mdl,mdlName), true);
+            [bestFits{rmIdx,mdl,m}, aics{rmIdx,mdl,m}, bics{rmIdx,mdl,m}] = utils.obsolete_compare_distributions(residTable.(['resid' mdlName]),sprintf('Rmidx=%d, Mdl=%d, MdlName=%s',rmIdx,mdl,mdlName), true);
 
             %repeated measure is ok with LME, but time was not explicitly modeled in my case, 
             %so still need to check for autocorrelation and if high should
             %consider adding an AR(1) term. Setting a itereatively reweighted
             %least squre with AR1 seems appropriate for this dataset.
-            [acf_values,meanACF(rmIdx,mdl,m),meanAbsACF(rmIdx,mdl,m)] = utils.lmeHelper.checkAutoCorr(curMdl, 'SubID', 'visitFormatted', 'muscleLabels',mdlName);
+            [acf_values,meanACF(rmIdx,mdl,m),meanAbsACF(rmIdx,mdl,m)] = utils.obsolete_lmeHelper.checkAutoCorr(curMdl, 'SubID', 'visitFormatted', 'muscleLabels',mdlName);
             figure(); autocorr(curMdl.residuals)
             
             %Here let's log the user inspection results
@@ -322,7 +322,7 @@ for rmIdx = 1%:3 %in order: none, hardcut3, 3MAD, 3SD
         %         'verbose',1);
         %     toc;
         %     %check model assumptions from the residual: 
-        %     utils.lmeHelper.checkAssumptions(lme_baseline_exp, sprintf('RandInterceptOnly Data=%s, Rm=%s',char(byLegOrAsym),char(rmMethod)),...
+        %     utils.obsolete_lmeHelper.checkAssumptions(lme_baseline_exp, sprintf('RandInterceptOnly Data=%s, Rm=%s',char(byLegOrAsym),char(rmMethod)),...
         %         saveResAndFigure, [assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod) 'RandInterOnly_'],{'group','visitFormatted'});
         % 
         %     fprintf('Exp transform the contextual, Fitting full model with diagonal covariance...\n');
@@ -334,7 +334,7 @@ for rmIdx = 1%:3 %in order: none, hardcut3, 3MAD, 3SD
         %         'FitMethod', 'REML');
         %     toc;
         %     %check model assumptions from the residual: 
-        %     utils.lmeHelper.checkAssumptions(lme_full_exp, sprintf('randInterSlope Data=%s, Rm=%s',char(byLegOrAsym),char(rmMethod)),...
+        %     utils.obsolete_lmeHelper.checkAssumptions(lme_full_exp, sprintf('randInterSlope Data=%s, Rm=%s',char(byLegOrAsym),char(rmMethod)),...
         %         saveResAndFigure, [assumpCheckDirCur filesep char(byLegOrAsym) filesep char(rmMethod) 'randInterSlope_'],{'group','visitFormatted'});
         % 
         %     %Results: exp or sqar made little to no difference. --> conclude we
@@ -582,7 +582,7 @@ end
 %use nonparametric method to get more robsut estimation of parameters
 
 %% Plot the interaction coefficients
-% [slopes,fs] = utils.lmeHelper.plot3WaySlopesWithPairwise(lme, data, {'Adapt', 'NonAdapt'}, 'group', 'visit')
+% [slopes,fs] = utils.obsolete_lmeHelper.plot3WaySlopesWithPairwise(lme, data, {'Adapt', 'NonAdapt'}, 'group', 'visit')
 % for i =1:numel(fs)
 %     fs(i); %somehow first figure doesn't work with the sgtitle
 %     sgtitle(sprintf('RmvOutlier=%d, R2Adjusted = %.2f',rmOutlierFlag,lme.Rsquared.Adjusted))
@@ -690,7 +690,7 @@ dataTbl = utils.setCategoricalInTable(dataTbl,{'group','SubID','visitFormatted',
     saveResAndFigure, [assumpCheckDirGrp filesep char(byLegOrAsym) filesep  char(rmMethod)]);
 
 % Visualize the variables in the model + generate descriptive stats
-dataDescriptiveStats_grp{1} = utils.visualizeDistributions(dataTbl, {'EarlyAda', 'Reactive', 'Contextual'},...
+dataDescriptiveStats_grp{1} = utils.obsolete_visualizeDistributions(dataTbl, {'EarlyAda', 'Reactive', 'Contextual'},...
     'GroupBy', 'visitFormatted',...
     'SaveFigs', saveResAndFigure, ...          % Save figures
     'SavePath', [assumpCheckDirGrp filesep char(byLegOrAsym) filesep  char(rmMethod)],...
@@ -703,7 +703,7 @@ dataDescriptiveStats_grp{1} = utils.visualizeDistributions(dataTbl, {'EarlyAda',
 fprintf('EarlyAda range: [%.3f, %.3f]\n', min(dataTbl.EarlyAda), max(dataTbl.EarlyAda));
 
 % Step 4.3.2, let's first check for linearity
-utils.lmeHelper.checkLinearity(dataTbl, 'EarlyAda', {'Reactive', 'Contextual'}, ...
+utils.obsolete_lmeHelper.checkLinearity(dataTbl, 'EarlyAda', {'Reactive', 'Contextual'}, ...
     'GroupVars', {'group', 'visitFormatted'},...
     'SaveFigs', saveResAndFigure, ...          % Save figures
     'SavePath', [assumpCheckDirGrp filesep char(byLegOrAsym) filesep  char(rmMethod)],...
@@ -746,23 +746,23 @@ mdlName = 'full'; %other options: Mdl_randInter, mdl_randInterSlop
 curMdl = lme_full;
     %check model assumptions from the residual, also try to identify if the
 %residual pattern comes from specific group/visit or commonMuscles
-utils.lmeHelper.checkAssumptions(curMdl, sprintf('ByGpVisitsRandInterOnly Group Data=%s, Rm=%s, Mdl=%s',char(byLegOrAsym),char(rmMethod),mdlName),...
+utils.obsolete_lmeHelper.checkAssumptions(curMdl, sprintf('ByGpVisitsRandInterOnly Group Data=%s, Rm=%s, Mdl=%s',char(byLegOrAsym),char(rmMethod),mdlName),...
     saveResAndFigure, [assumpCheckDirGrp filesep char(byLegOrAsym) filesep  char(rmMethod) 'ByGpVisits_' mdlName],...
     {'group','visitFormatted'},regressors);
 
-utils.lmeHelper.plotResidualsByGroups(curMdl, curMdl.Variables, {'muscleNameOnly'}, ...
+utils.obsolete_lmeHelper.plotResidualsByGroups(curMdl, curMdl.Variables, {'muscleNameOnly'}, ...
     'SaveFig', saveResAndFigure, ...        % Save the figure
     'SavePath', [assumpCheckDirGrp filesep char(byLegOrAsym) filesep   char(rmMethod) 'BycommonMuscles_' mdlName 'resid_diagnosis_resVsFittedByGrp']);
 
 residTable = dataTbl(:,{'group','SubID','visitFormatted','muscleLabels','muscleNameOnly'});
 residTable.(['resid' mdlName]) = residuals(curMdl);
-residStats= utils.visualizeDistributions(residTable, {['resid' mdlName]},...
+residStats= utils.obsolete_visualizeDistributions(residTable, {['resid' mdlName]},...
     'GroupBy', 'visitFormatted',...
     'SaveFigs', saveResAndFigure, ...          % Save figures
     'SavePath', [assumpCheckDirGrp filesep char(byLegOrAsym) filesep  char(rmMethod) 'resid_distr_' mdlName],...
     'sgTitleSuffix',sprintf('Residual Group Data=%s,Rm=%s,Mdl=%s',char(byLegOrAsym),char(rmMethod),mdlName));
 
-acf_values = utils.lmeHelper.checkAutoCorr(curMdl, 'SubID', 'visitFormatted', 'muscleLabels',mdlName);
+acf_values = utils.obsolete_lmeHelper.checkAutoCorr(curMdl, 'SubID', 'visitFormatted', 'muscleLabels',mdlName);
 figure(); boxplot(acf_values)
 
 %Results: 1. even the median model had high Kurtosis (6-8, 3MAD<group median <
@@ -892,7 +892,7 @@ diary off
 % % % lme_outlierRmv = fitlme(data_outlierRmvd, ...
 % % %     'EarlyAda ~ group*visit*Adapt + group*visit*NonAdapt  + (1 + Adapt + NonAdapt | SubID)')
 % % % % Run diagnosis of the model
-% % % f = utils.lmeHelper.checkAssumptions(lme_outlierRmv);
+% % % f = utils.obsolete_lmeHelper.checkAssumptions(lme_outlierRmv);
 % % % sgtitle('Diagnosis OutlierRmv')
 % % % saveas(f,[resDir 'EarlyAda_PabloMdl_Diagnosis_rmOutlier_1' char(byLegOrAsym) '.fig'])
 % % % saveas(f,[resDir 'EarlyAda_PabloMdl_Diagnosis_rmOutlier_1' char(byLegOrAsym) '.png'])
@@ -902,13 +902,13 @@ diary off
 % % % %val.
 % % % 
 % % % %%
-% % % % utils.lmeHelper.plotLMEInteraction(lme_outlierRmv, data,...
+% % % % utils.obsolete_lmeHelper.plotLMEInteraction(lme_outlierRmv, data,...
 % % % %     'Adapt','group','VisitIdx','EarlyAda',{'Adapt','NonAdapt'})
 % % % 
 % % % %% now run the chat gpt code to visualize this results.
 % % % close all; clc
 % % % varNames = {'Adapt','NonAdapt'};
-% % % [slopes,fs] = utils.lmeHelper.plot3WaySlopesWithPairwise(lme_full, dataFull, {'Adapt', 'NonAdapt'}, 'group', 'VisitIdx')
+% % % [slopes,fs] = utils.obsolete_lmeHelper.plot3WaySlopesWithPairwise(lme_full, dataFull, {'Adapt', 'NonAdapt'}, 'group', 'VisitIdx')
 % % % for i =1:numel(fs)
 % % %     fs(i)
 % % %     niceNames = xticklabels;
@@ -926,7 +926,7 @@ diary off
 % % % %TODO: this can be made better by specifiying the table better (group =
 % % % %ya,oa directly, and visit = v01,v02, etc)
 % % % 
-% % % [slopes_outlierRmd,fs] = utils.lmeHelper.plot3WaySlopesWithPairwise(lme_outlierRmv, data_outlierRmvd, {'Adapt', 'NonAdapt'}, 'group', 'VisitIdx')
+% % % [slopes_outlierRmd,fs] = utils.obsolete_lmeHelper.plot3WaySlopesWithPairwise(lme_outlierRmv, data_outlierRmvd, {'Adapt', 'NonAdapt'}, 'group', 'VisitIdx')
 % % % for i =1:numel(fs)
 % % %     fs(i)
 % % %     niceNames = xticklabels;

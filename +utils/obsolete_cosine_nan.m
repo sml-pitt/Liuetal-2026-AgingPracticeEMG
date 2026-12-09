@@ -1,4 +1,4 @@
-function cos = cosine_nan(data1, data2)
+function cos = obsolete_cosine_nan(data1, data2)
 %[Input] 
 %   - data1 and data2: 2 data matrices with the same height, will do column wise cosine
 %       data2 is OPTIONAL, if not provided will do column wise cosine of

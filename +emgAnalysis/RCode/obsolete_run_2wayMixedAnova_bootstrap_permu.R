@@ -20,7 +20,7 @@
 #   * dispatches to the per-muscle worker (.run_one_muscle()) or the
 #     omnibus worker (.run_allMs()) according to runModelPerMuscle,
 #   * for Q2 mode, calls the FDR-correction helper
-#     (.fdr_correct_pooled()) once all muscles have been processed.
+#     (obsolete_fdr_correct_pooled()) once all muscles have been processed.
 #
 # --------------------------------------------------------------------
 # FILE LAYOUT
@@ -50,7 +50,7 @@
 #   SENSITIVITY (cell-wise residual variance, observed-only): lme +
 #     varIdent observed-only. Writes to perMs/sensitivity/.
 # After all muscles, the multiple-comparison helper
-# .fdr_correct_pooled() is called on the union of perm-tables to
+# obsolete_fdr_correct_pooled() is called on the union of perm-tables to
 # produce r_perm_fdr_<dataType>.csv.
 #
 # --------------------------------------------------------------------
@@ -204,7 +204,7 @@ run_2wayMixedAnova_bootstrap_permu <- function(matlab_input_filepath,
 
     # ----- pooled FDR across muscles via helper -----
     cat("\n") #give the input list = results per muscle, and run correction 
-    .fdr_correct_pooled(per_muscle  = per_muscle,
+    obsolete_fdr_correct_pooled(per_muscle  = per_muscle,
                         output_dir  = output_dir,
                         dataType    = dataType,
                         n_effects   = 3L)

@@ -1336,9 +1336,9 @@ classdef emgRegressionHelper
             fdr_corrected_p = emgAnalysis.aiUtils.bh_fdr([ps_grp;ps_visit;ps_interact], alpha);
 
             %extract corrected p-values per variable
-            fdr_grp   = emgAnalysis.aiUtils.subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (grp_idx_from_r-1));
-            fdr_vis = emgAnalysis.aiUtils.subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (vis_idx_from_r-1));
-            fdr_interaction = emgAnalysis.aiUtils.subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (interaction_idx_from_r-1));
+            fdr_grp   = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (grp_idx_from_r-1));
+            fdr_vis = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (vis_idx_from_r-1));
+            fdr_interaction = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_corrected_p, [1:nMuscle] + nMuscle * (interaction_idx_from_r-1));
         end
 
         function Data = obsolete_rmvOutlierPerMuscleVisitSub(Data, varToCheck, ...

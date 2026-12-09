@@ -1335,24 +1335,6 @@ classdef aiUtils
             s = string(str);
         end
             
-       function s = fmtScientific(v)
-            %FMTSCIENTIFIC Format a nonzero finite scalar as 'm.mm * 10^e' (mantissa to
-            %2 dp). Handles the mantissa-carry case (rounded |mantissa| == 10 -> bump e).
-            % [OUTPUT]
-            %   - s: string scalar, e.g. -0.003 -> "-3.00 * 10^-3".
-            % [INPUT]
-            %   - v: scalar double, assumed nonzero and finite.
-            % See also: LOG10
-        
-            e = floor(log10(abs(v)));
-            m = round(v / 10^e, 2);
-            if abs(m) >= 10                             % e.g. 9.999e-3 -> 10.00
-                m = round(m / 10, 2);
-                e = e + 1;
-            end
-            s = string(sprintf('%.2f * 10^%d', m, e));
-        end 
-
         function s = fmtGeneralWord(v)
             %FMTGENERALWORD General-column formatter for the Word writer. Identical to
             %fmtGeneral (2 dp, or extended precision to the first nonzero decimal when
@@ -1654,104 +1636,7 @@ classdef aiUtils
             end
         end
                 
-        function [out, bannerRows] = stackTablesForWord(Tint, Tvis, Tgrp, outFile, toClipboard)
-            %STACKTABLESFORWORD Stack three same-structure tables into one Word-friendly
-            %layout with a single column-header row and section banner rows between them.
-            %Layout: row 1 = column headers; row 2 = 'Interaction' banner; Tint data;
-            %'Visit' banner; Tvis data; 'Group' banner; Tgrp data. Writes an .xlsx and
-            %(optionally) copies a tab-delimited version to the clipboard. Banner cells
-            %are placed in column 1 with the rest of the row blank (merge in Word/Excel).
-            %
-            % [OUTPUT]
-            %   - out: cell array, (3 + nInt + nVis + nGrp) x nCols. Row 1 = column
-            %        names, banner rows hold the section label in column 1 (rest blank),
-            %        data rows hold values with numeric scalars rounded to 2 dp.
-            %   - bannerRows: 1 x 3 double, the row indices in 'out' of the Interaction,
-            %        Visit and Group banners (used by the optional Excel-COM merge).
-            % [INPUT]
-            %   - Tint: table, the Interaction block. Defines the expected column count
-            %        (7) and the column names used for row 1.
-            %   - Tvis: table, the Visit block. Must have the same width as Tint.
-            %   - Tgrp: table, the Group block. Must have the same width as Tint.
-            %   - outFile: OPTIONAL, DEFAULT 'stacked_for_word.xlsx'. Output path. No
-            %        cell merging is applied unless the Excel-COM add-on is used.
-            %   - toClipboard: OPTIONAL, DEFAULT true. If true, copy a tab-delimited
-            %        string to the clipboard for direct paste into Word.
-            %
-            % Examples:
-            %   stackTablesForWord(Tint, Tvis, Tgrp);
-            %   out = stackTablesForWord(Tint, Tvis, Tgrp, 'stats.xlsx', false);
-            %
-            % See also: WRITECELL, TABLE2CELL, VERTCAT, CLIPBOARD
-            
-            % $Author: Claude Opus 4.8 $	$Date: 2026/07/20 $	$Revision: 0.1 $
-            % Copyright: Sensorimotor Learning Laboratory 2026
-        
-            if nargin < 4 || isempty(outFile),     outFile = 'stacked_for_word.xlsx'; end
-            if nargin < 5 || isempty(toClipboard), toClipboard = true; end
-        
-            nCols = width(Tint);
-            assert(width(Tvis) == nCols && width(Tgrp) == nCols, ...
-                'All three tables must have the same number of columns (Tint has %d).', nCols);
-            if nCols ~= 7
-                warning('Expected 7 columns; got %d. Proceeding anyway.', nCols);
-            end
-        
-            colNames = Tint.Properties.VariableNames;
-        
-            % Optional: warn if column names differ across tables (only Tint's are shown).
-            if ~isequal(colNames, Tvis.Properties.VariableNames) || ...
-               ~isequal(colNames, Tgrp.Properties.VariableNames)
-                warning(['Column names differ across the three tables; row 1 uses ' ...
-                         'Tint''s names. Confirm the columns are aligned.']);
-            end
-        
-            blankRow = repmat({''}, 1, nCols);
-            banner   = @(label) [ {label}, repmat({''}, 1, nCols-1) ];
-        
-            Cint = roundCellNumerics(table2cell(Tint));
-            Cvis = roundCellNumerics(table2cell(Tvis));
-            Cgrp = roundCellNumerics(table2cell(Tgrp));
-        
-            out = [ colNames;              % row 1: column headers
-                    banner('Interaction'); % row 2: banner
-                    Cint;
-                    banner('Visit');
-                    Cvis;
-                    banner('Group');
-                    Cgrp ];                                                      %#ok<NBRAK>
-        
-            % Row indices of the three banners (for the optional COM merge).
-            bannerRows = [ 2, ...
-                           2 + size(Cint,1) + 1, ...
-                           2 + size(Cint,1) + 1 + size(Cvis,1) + 1 ];
-        
-            writecell(out, outFile);
-        
-            if toClipboard
-                clipboard('copy', cellToTabString(out));
-            end
-        end
-
-
-        function C = roundCellNumerics(C)
-        %ROUNDCELLNUMERICS Round each scalar-numeric cell entry to 2 decimals.
-        % [OUTPUT]
-        %   - C: cell array with numeric scalars rounded to 2 dp; other entries
-        %        unchanged.
-        % [INPUT]
-        %   - C: cell array (typically from TABLE2CELL).
-        % See also: ROUND
-        
-            for k = 1:numel(C)
-                if isnumeric(C{k}) && isscalar(C{k})
-                    C{k} = round(C{k}, 2);
-                end
-            end
-        end
-        
-        
-        function s = cellToTabString(C)
+        function s = obsolete_cellToTabString(C)
             %CELLTOTABSTRING Convert a cell array to a tab-delimited, newline-separated
             %string, formatting scalar numerics as %.2f so trailing zeros show.
             % [OUTPUT]
@@ -1776,7 +1661,7 @@ classdef aiUtils
             s = char(strjoin(lines, newline));
         end
 
-        function result = subset_fdr(full_fdr, idx)
+        function result = obsolete_subset_fdr(full_fdr, idx)
             result.p_adj = full_fdr.p_adj(idx);
             result.p_raw = full_fdr.p_raw(idx);
             result.sig   = full_fdr.sig(idx);
@@ -5502,7 +5387,7 @@ classdef aiUtils
         end
 
         % =========================================================================
-        % plotMusclePerLegTost
+        % obsolete_plotMusclePerLegTost
         %   Per-muscle figure pairing raw data (drawBoxRow) with a TOST equivalence
         %   effect-size panel. Layout mirrors plotMusclePerLegSummary, but with
         %   raw+TOST in 1:1 spans rather than raw+ES in 2:1.
@@ -5560,7 +5445,7 @@ classdef aiUtils
         % Output:
         %   fig            handle to the created figure
         % =========================================================================
-        function fig = plotMusclePerLegTost(dataName, msPerLeg, dataTable, ...
+        function fig = obsolete_plotMusclePerLegTost(dataName, msPerLeg, dataTable, ...
             tosts, fdr_table, sigMark, ...
             msNames, esThresh, esThreshLbl, esLabel, grpLabels, horizontalBar, figTitlePrefix, ...
             linkYs, alpha)
@@ -5702,7 +5587,7 @@ classdef aiUtils
                     % --- Col 2: Fast TOST ---
                     ax = nexttile(tl);
                     efaxes(end+1) = ax;
-                    emgAnalysis.aiUtils.drawTOSTRow(ax, char(string(msNames(mF))), ...
+                    emgAnalysis.aiUtils.obsolete_drawTOSTRow(ax, char(string(msNames(mF))), ...
                         tosts, fdr_table, sigMark, alpha, ...
                         tostTerms, fdrTerms, ...
                         esThresh, esThreshLbl, esLabel, sigColors, fs, ...
@@ -5721,7 +5606,7 @@ classdef aiUtils
                         % --- Col 4: Slow TOST ---
                         ax = nexttile(tl);
                         efaxes(end+1) = ax;
-                        emgAnalysis.aiUtils.drawTOSTRow(ax, char(string(msNames(mS))), ...
+                        emgAnalysis.aiUtils.obsolete_drawTOSTRow(ax, char(string(msNames(mS))), ...
                             tosts, fdr_table, sigMark, alpha, ...
                             tostTerms, fdrTerms, ...
                             esThresh, esThreshLbl, esLabel, sigColors, fs, ...
@@ -5752,7 +5637,7 @@ classdef aiUtils
                     % --- Row 2: Fast TOST ---
                     ax = nexttile(tl, msPerLeg + r, [1 1]);
                     efaxes(end+1) = ax;
-                    emgAnalysis.aiUtils.drawTOSTRow(ax, char(string(msNames(mF))), ...
+                    emgAnalysis.aiUtils.obsolete_drawTOSTRow(ax, char(string(msNames(mF))), ...
                         tosts, fdr_table, sigMark, alpha, ...
                         tostTerms, fdrTerms, ...
                         esThresh, esThreshLbl, esLabel, sigColors, fs, ...
@@ -5771,7 +5656,7 @@ classdef aiUtils
                         % --- Row 4: Slow TOST ---
                         ax = nexttile(tl, 3*msPerLeg + r, [1 1]);
                         efaxes(end+1) = ax;
-                        emgAnalysis.aiUtils.drawTOSTRow(ax, char(string(msNames(mS))), ...
+                        emgAnalysis.aiUtils.obsolete_drawTOSTRow(ax, char(string(msNames(mS))), ...
                             tosts, fdr_table, sigMark, alpha, ...
                             tostTerms, fdrTerms, ...
                             esThresh, esThreshLbl, esLabel, sigColors, fs, ...
@@ -5831,10 +5716,10 @@ classdef aiUtils
         %   decoration comes from the per-muscle slice of `fdr_table` (p_fdr_bh
         %   for the matching *:condition term).
         %
-        % Inputs follow the same convention as drawESRow (see plotMusclePerLegTost
+        % Inputs follow the same convention as drawESRow (see obsolete_plotMusclePerLegTost
         % header for term-name mapping details).
         % =========================================================================
-        function drawTOSTRow(ax, muscleName, tosts, fdr_table, sigMark, alpha, ...
+        function obsolete_drawTOSTRow(ax, muscleName, tosts, fdr_table, sigMark, alpha, ...
                              tostTerms, fdrTerms, ...
                              esThresh, esThreshLbl, esLabel, sigColors, fs, ...
                              horizontalBar, showLegend, showXTickLabels)
@@ -5913,7 +5798,7 @@ classdef aiUtils
                     end
                 end
 
-                emgAnalysis.aiUtils.drawTOSTPoint(ax, pp, esMu, esUpper, ...
+                emgAnalysis.aiUtils.obsolete_drawTOSTPoint(ax, pp, esMu, esUpper, ...
                     isSig, sigMark, sigColors(pp,:), horizontalBar);
             end
 
@@ -6019,7 +5904,7 @@ classdef aiUtils
         %   esMu           eta2P_obs value (NaN -> nothing drawn)
         %   esUpper        eta2P_upper_90 value (NaN -> only the dot is drawn)
         %   isSig          logical, FDR-significant for matching *:condition term
-        %   sigMark        'color' or 'fill' (see plotMusclePerLegTost header)
+        %   sigMark        'color' or 'fill' (see obsolete_plotMusclePerLegTost header)
         %   color          1x3 RGB for this term (interaction/group/visit)
         %   horizontalBar  axis orientation (true -> p is y, esMu is x)
         %
@@ -6028,7 +5913,7 @@ classdef aiUtils
         %   Significant + sigMark='color': term-color line + term-color edge + term-color face
         %   Significant + sigMark='fill' : gray line + term-color edge + term-color face
         % =========================================================================
-        function drawTOSTPoint(ax, p, esMu, esUpper, isSig, sigMark, color, horizontalBar)
+        function obsolete_drawTOSTPoint(ax, p, esMu, esUpper, isSig, sigMark, color, horizontalBar)
             if nargin < 8 || isempty(horizontalBar), horizontalBar = true; end
             if nargin < 6 || isempty(sigMark),       sigMark       = 'color'; end
             if nargin < 5 || isempty(isSig),         isSig         = false; end
@@ -6680,7 +6565,7 @@ classdef aiUtils
             hold(ax,'off');
         end
 
-        function figHandle = plotMainVsSensitivity(msNames, ...
+        function figHandle = obsolete_plotMainVsSensitivity(msNames, ...
             effect_size_mean_interaction, effect_size_mean_grp, effect_size_mean_vis, ...
             betas_interaction, betas_grp, betas_vis, ...
             effect_size_mean_interaction_sens, effect_size_mean_grp_sens, effect_size_mean_vis_sens, ...
@@ -7500,7 +7385,7 @@ classdef aiUtils
 
             %% --- 1. rite the R script to a temp file (only need to write it once, always using the same file) --------------------
             scriptDir = fileparts(matlab.desktop.editor.getActiveFilename);
-            r_script_file = fullfile(scriptDir,'RCode','run_effectsize.R');
+            r_script_file = fullfile(scriptDir,'RCode','obsolete_run_effectsize.R');
             tmp_data_file   = fullfile(scriptDir,'temp_matlab_to_r_data.csv');
             tmp_result_file = fullfile(scriptDir,'temp_r_effect_sizes.csv');
             tmp_beta_file   = fullfile(scriptDir,'temp_r_betas.csv');

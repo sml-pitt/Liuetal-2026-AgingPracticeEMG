@@ -21,7 +21,7 @@ function [muscleToRemove]=getBadMusclesManual(rmBadMuscleMethod, rmquartileOutli
     %       nan
     %
     % [INPUTARGS]
-    %   - rmBadMuscleMethod: Enum of class emgAnalysis.rmBadMscMtd. 3 options, 
+    %   - rmBadMuscleMethod: Enum of class emgAnalysis.obsolete_rmBadMscMtd. 3 options, 
     %           the last 2 correspond to columns in the bad
 	%           muscle excel sheet:aggressive = "RemoveAnyWithSuspecion_ShouldConsiderExcludingByLeg_decisionMad"]
     %           or conservative "Conservative_ShouldConsiderExcludingByLeg_decisionMadeBySLOn3_9"], ["badMuscles"]);
@@ -65,16 +65,16 @@ function [muscleToRemove]=getBadMusclesManual(rmBadMuscleMethod, rmquartileOutli
     %these will have the whole sessions's data removed, only add them if the
     %muscle and subject combination is not in the table yet.
     %2. next remove bad muscles from visual inspection
-    if rmBadMuscleMethod == emgAnalysis.rmBadMscMtd.none
+    if rmBadMuscleMethod == emgAnalysis.obsolete_rmBadMscMtd.none
         warning('No bad muscle was removed.')
     else
         badmusclesFullFile = readtable([badmFDir filesep 'AUCAUFMAUEMGQualityOverview.xlsx']); 
         fprintf('\n\n-------- Removing bad muscles identified manually recorded in excel (file path: %s ------- ',...
             [badmFDir filesep 'AUCAUFMAUEMGQualityOverview.xlsx'])
-        if rmBadMuscleMethod == emgAnalysis.rmBadMscMtd.aggressive
+        if rmBadMuscleMethod == emgAnalysis.obsolete_rmBadMscMtd.aggressive
             badmuscles = badmusclesFullFile(~cellfun(@isempty, badmusclesFullFile.RemoveAnyWithSuspecion_MusclesWeShouldConsiderExcludingIfRunnin),:);
             badmuscles = renamevars(badmuscles, ["RemoveAnyWithSuspecion_MusclesWeShouldConsiderExcludingIfRunnin"], ["badMuscles"]);
-        elseif rmBadMuscleMethod == emgAnalysis.rmBadMscMtd.conservative
+        elseif rmBadMuscleMethod == emgAnalysis.obsolete_rmBadMscMtd.conservative
             badmuscles = badmusclesFullFile(~cellfun(@isempty, badmusclesFullFile.Conservative_ShouldConsiderExcludingIfRunningAnalysisByLeg_deci),:);
             badmuscles = renamevars(badmuscles, ["Conservative_ShouldConsiderExcludingIfRunningAnalysisByLeg_deci"], ["badMuscles"]);
         end

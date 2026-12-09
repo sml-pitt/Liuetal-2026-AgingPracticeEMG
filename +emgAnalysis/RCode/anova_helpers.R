@@ -26,7 +26,7 @@
 #     .summarize_violation_drivers, .plot_descriptive_panels,
 #     .run_diagnostics)
 #   - Sensitivity helpers (.run_sensitivity, .run_varPerCell)
-#   - Multiple-comparison correction (.fdr_correct, .fdr_correct_pooled)
+#   - Multiple-comparison correction (obsolete_fdr_correct, obsolete_fdr_correct_pooled)
 #
 # New helpers added for the analysis-plan pipeline:
 #
@@ -45,9 +45,9 @@
 #       draw and stores the full distribution of every requested beta
 #       AND all four effect sizes for every effect. Returns a list
 #       with both summary tables (point + 2.5/97.5 CI) and the raw
-#       per-iteration matrices (used by .tost_equivalence_in_B).
+#       per-iteration matrices (used by obsolete_tost_equivalence_in_B).
 #
-#   .tost_equivalence_in_B(d_B, formula_str, term, sesoi_eta2P,
+#   obsolete_tost_equivalence_in_B(d_B, formula_str, term, sesoi_eta2P,
 #                          beta_names, eff_names, n_boot, ...)
 #       TOST-style equivalence in Condition B: cluster-bootstrap partial
 #       eta squared (eta^2_p) for the supplied term in B, compute its
@@ -1408,7 +1408,7 @@ suppressPackageStartupMessages({
 # Returns a one-row data.frame:
 #   Term, eta2P_obs, eta2P_upper_90, sesoi_eta2P, equivalent
 # ====================================================================
-.tost_equivalence_in_B <- function(d_B, formula_str, term,
+obsolete_tost_equivalence_in_B <- function(d_B, formula_str, term,
                                     beta_names, eff_names,
                                     sesoi_eta2P  = .SESOI_ETA2P_DEFAULT,
                                     n_boot = 5000,
@@ -2610,7 +2610,7 @@ suppressPackageStartupMessages({
 # used by the pipeline to make the family size explicit at call sites.)
 # ====================================================================
 
-.fdr_correct <- function(pvals, method = "BH") {
+obsolete_fdr_correct <- function(pvals, method = "BH") {
   data.frame(
     p_value  = pvals,
     p_fdr    = p.adjust(pvals, method = method),
@@ -2627,7 +2627,7 @@ suppressPackageStartupMessages({
   res
 }
 
-.fdr_correct_pooled <- function(per_muscle, output_dir, dataType,
+obsolete_fdr_correct_pooled <- function(per_muscle, output_dir, dataType,
                                 n_effects = 3L,
                                 file_tag = "perm_fdr") {
 
@@ -3350,7 +3350,7 @@ suppressPackageStartupMessages({
 # one equivalence row per requested term.
 #
 # Why this is mathematically identical to calling
-# .tost_equivalence_in_B() once per term
+# obsolete_tost_equivalence_in_B() once per term
 # --------------------------------------------------------------------
 # The cluster bootstrap in .cluster_boot_full() resamples subjects
 # (whole clusters) with replacement, then refits the FULL model in
@@ -3371,7 +3371,7 @@ suppressPackageStartupMessages({
 # same fit. Slicing the eta^2_p matrix per term is reading off pre-
 # computed values, not pooling information.
 #
-# Previously, .tost_equivalence_in_B() was called once per term in
+# Previously, obsolete_tost_equivalence_in_B() was called once per term in
 # `tost_term`, which reran the same n_boot-iteration cluster
 # bootstrap |terms| times and used only one column of eta^2_p each
 # time. This helper hoists that bootstrap to a single call.

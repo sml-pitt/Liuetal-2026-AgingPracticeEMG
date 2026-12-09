@@ -1,4 +1,4 @@
-classdef rmBadMscMtd
+classdef obsolete_rmBadMscMtd
     %enum class for predefined bad muscle removal method
     enumeration
         none %don't perform bad msucle removal

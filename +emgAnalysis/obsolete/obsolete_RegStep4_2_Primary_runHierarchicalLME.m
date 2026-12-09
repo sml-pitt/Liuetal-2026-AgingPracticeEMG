@@ -51,14 +51,14 @@
     % Column E (conservative) marked muscles that we are a bit unsure/debatable
     % (it doens't look great but might be ok, or 
     % if is flat in some conditions that we care about but not in all the conditions).
-    % When analyzing the data, we could choose the exclusion level by setting: emgAnalysis.rmBadMscMtd
-    % if it's set to emgAnalysis.rmBadMscMtd.aggressive, will exclude muscles
+    % When analyzing the data, we could choose the exclusion level by setting: emgAnalysis.obsolete_rmBadMscMtd
+    % if it's set to emgAnalysis.obsolete_rmBadMscMtd.aggressive, will exclude muscles
     % included in column B and D (i.e., exclude all muscles that we have any
     % doubts).
-    % if it's set to emgAnalysis.rmBadMscMtd.conservative, will exclude muscles
+    % if it's set to emgAnalysis.obsolete_rmBadMscMtd.conservative, will exclude muscles
     % included in column B only (i.e., only exclude muscles that we are sure
     % it's not good). 
-    % if it's set to emgAnalysis.rmBadMscMtd.none, no bad muscles from the
+    % if it's set to emgAnalysis.obsolete_rmBadMscMtd.none, no bad muscles from the
     % excel file will be excluded.
 % 2) After this step, visualized scatter plots of the y vs reactive and y
     % vs contextual, observed 2D outliers still in the figure. So called isoutlier 
@@ -92,33 +92,33 @@
 %--------------------- compare bad muscle removal methods impact--------------------------
 % [~,visitName,resDir,yaData,oaData,data_bothleg,data_asym] = ...
 %     emgAnalysis.Step2_1_loadEMGDataForReg(localData,getGroup,getIndiv);
-% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.rmBadMscMtd.none, ...
+% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.obsolete_rmBadMscMtd.none, ...
 %     emgAnalysis.rmQuartOutlierMtd.none,byLegOrAsym,resDir,data_bothleg,data_asym);
 % sgtitle('Returned final data after none-none');
-% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.rmBadMscMtd.conservative, ...
+% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.obsolete_rmBadMscMtd.conservative, ...
 %     emgAnalysis.rmQuartOutlierMtd.none,byLegOrAsym,resDir,data_bothleg,data_asym);
 % sgtitle('Returned final data after conservative-none');
-% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.rmBadMscMtd.aggressive, ...
+% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.obsolete_rmBadMscMtd.aggressive, ...
 %     emgAnalysis.rmQuartOutlierMtd.none,byLegOrAsym,resDir,data_bothleg,data_asym);
 % sgtitle('Returned final data after aggressive-none');
 % 
-% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.rmBadMscMtd.conservative, ...
+% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.obsolete_rmBadMscMtd.conservative, ...
 %     emgAnalysis.rmQuartOutlierMtd.y,byLegOrAsym,resDir,data_bothleg,data_asym);
 % sgtitle('Returned final data after conservative-y');
-% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.rmBadMscMtd.conservative, ...
+% emgAnalysis.Step2_2_setupData_rmBadMs(saveResAndFigure,emgAnalysis.obsolete_rmBadMscMtd.conservative, ...
 %     emgAnalysis.rmQuartOutlierMtd.maybe,byLegOrAsym,resDir,data_bothleg,data_asym);
 % sgtitle('Returned final data after conservative-maybe');
 
 % --------------------------Results---------------------------------------
-% Using emgAnalysis.rmBadMscMtd.conservative vs emgAnalysis.rmBadMscMtd.aggressive 
-% return very similar results, both are better than emgAnalysis.rmBadMscMtd.none, but not super
+% Using emgAnalysis.obsolete_rmBadMscMtd.conservative vs emgAnalysis.obsolete_rmBadMscMtd.aggressive 
+% return very similar results, both are better than emgAnalysis.obsolete_rmBadMscMtd.none, but not super
 % different from each other.
 % Using emgAnalysis.rmQuartOutlierMtd.y vs
 % emgAnalysis.rmQuartOutlierMtd.maybe also give very similar results, both
 % are better than emgAnalysis.rmQuartOutlierMtd.none, but not very
 % different from each other.
 % For now, decided to use conservative approach to keep as much data as possible.
-% by using emgAnalysis.rmBadMscMtd.conservative, and emgAnalysis.rmQuartOutlierMtd.y
+% by using emgAnalysis.obsolete_rmBadMscMtd.conservative, and emgAnalysis.rmQuartOutlierMtd.y
 
 %% Step1.1  Set up commonly used parameters
 close all; clc; clear all;
@@ -127,7 +127,7 @@ saveResAndFigure     = true;
 localData            = false;
 getGroup             = 0;  getIndiv = 1;
 byLegOrAsym          = emgAnalysis.legDatType.bothLegs;
-rmBadMs              = emgAnalysis.rmBadMscMtd.conservative;
+rmBadMs              = emgAnalysis.obsolete_rmBadMscMtd.conservative;
 rmquartileOutlierMtd = emgAnalysis.rmQuartOutlierMtd.y;
 normMtd              = emgAnalysis.emgNormMethod.TMFast;
 useAutoBadMsRmdData = true;
@@ -1105,12 +1105,12 @@ fdr_grp = emgAnalysis.aiUtils.bh_fdr([p_grp_Reactive; p_grp_Contextual], alpha);
 
 %index out the multiple correction corrected value and put them into each
 %variable's struct.
-fdr_int_Reactive   = emgAnalysis.aiUtils.subset_fdr(fdr_int, 1:nMuscles);
-fdr_int_Contextual = emgAnalysis.aiUtils.subset_fdr(fdr_int, (nMuscles+1):2*nMuscles);
-fdr_vis_Reactive   = emgAnalysis.aiUtils.subset_fdr(fdr_vis, 1:nMuscles);
-fdr_vis_Contextual = emgAnalysis.aiUtils.subset_fdr(fdr_vis, (nMuscles+1):2*nMuscles);
-fdr_grp_Reactive   = emgAnalysis.aiUtils.subset_fdr(fdr_grp, 1:nMuscles);
-fdr_grp_Contextual = emgAnalysis.aiUtils.subset_fdr(fdr_grp, (nMuscles+1):2*nMuscles);
+fdr_int_Reactive   = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_int, 1:nMuscles);
+fdr_int_Contextual = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_int, (nMuscles+1):2*nMuscles);
+fdr_vis_Reactive   = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_vis, 1:nMuscles);
+fdr_vis_Contextual = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_vis, (nMuscles+1):2*nMuscles);
+fdr_grp_Reactive   = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_grp, 1:nMuscles);
+fdr_grp_Contextual = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_grp, (nMuscles+1):2*nMuscles);
 
 fwer_int_all = emgAnalysis.aiUtils.obsolete_perm_fwer([obs_t_interact_Re; obs_t_interact_Co],[perm_t_int_Re, perm_t_int_Co]);
 fwer_vis_all = emgAnalysis.aiUtils.obsolete_perm_fwer([obs_t_vis_Re; obs_t_vis_Co],[perm_t_vis_Re, perm_t_vis_Co]);
@@ -1125,12 +1125,12 @@ fdr_vif_int = emgAnalysis.aiUtils.bh_fdr([vif_p_int_Re; vif_p_int_Co], alpha);
 fdr_vif_vis = emgAnalysis.aiUtils.bh_fdr([vif_p_vis_Re; vif_p_vis_Co], alpha);
 fdr_vif_grp = emgAnalysis.aiUtils.bh_fdr([vif_p_grp_Re; vif_p_grp_Co], alpha);
 
-fdr_vif_int_Re = emgAnalysis.aiUtils.subset_fdr(fdr_vif_int, 1:nMuscles);
-fdr_vif_int_Co = emgAnalysis.aiUtils.subset_fdr(fdr_vif_int, (nMuscles+1):2*nMuscles);
-fdr_vif_vis_Re = emgAnalysis.aiUtils.subset_fdr(fdr_vif_vis, 1:nMuscles);
-fdr_vif_vis_Co = emgAnalysis.aiUtils.subset_fdr(fdr_vif_vis, (nMuscles+1):2*nMuscles);
-fdr_vif_grp_Re = emgAnalysis.aiUtils.subset_fdr(fdr_vif_grp, 1:nMuscles);
-fdr_vif_grp_Co = emgAnalysis.aiUtils.subset_fdr(fdr_vif_grp, (nMuscles+1):2*nMuscles);
+fdr_vif_int_Re = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_vif_int, 1:nMuscles);
+fdr_vif_int_Co = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_vif_int, (nMuscles+1):2*nMuscles);
+fdr_vif_vis_Re = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_vif_vis, 1:nMuscles);
+fdr_vif_vis_Co = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_vif_vis, (nMuscles+1):2*nMuscles);
+fdr_vif_grp_Re = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_vif_grp, 1:nMuscles);
+fdr_vif_grp_Co = emgAnalysis.aiUtils.obsolete_subset_fdr(fdr_vif_grp, (nMuscles+1):2*nMuscles);
 
 %% Step 3.2  Select effect size measure for plotting
 

@@ -1,9 +1,9 @@
-function stats = visualizeDistributions(data, var_names, varargin)
-% visualizeDistributions - Comprehensive visualization of variable distributions
+function stats = obsolete_visualizeDistributions(data, var_names, varargin)
+% obsolete_visualizeDistributions - Comprehensive visualization of variable distributions
 %
 % Syntax:
-%   stats = visualizeDistributions(data, var_names)
-%   stats = visualizeDistributions(data, var_names, 'Name', Value)
+%   stats = obsolete_visualizeDistributions(data, var_names)
+%   stats = obsolete_visualizeDistributions(data, var_names, 'Name', Value)
 %
 % Inputs:
 %   data      - Table containing all variables
@@ -27,14 +27,14 @@ function stats = visualizeDistributions(data, var_names, varargin)
 %   stats - Structure containing descriptive statistics for each variable
 %
 % Example:
-%   stats = visualizeDistributions(data, {'EarlyAda', 'Reactive', 'Contextual'});
+%   stats = obsolete_visualizeDistributions(data, {'EarlyAda', 'Reactive', 'Contextual'});
 %
 % Example with grouping:
-%   stats = visualizeDistributions(data, {'EarlyAda', 'Reactive'}, ...
+%   stats = obsolete_visualizeDistributions(data, {'EarlyAda', 'Reactive'}, ...
 %       'GroupBy', 'group', 'SaveFigs', true);
 %
 % Example with custom plot types:
-%   stats = visualizeDistributions(data, {'EarlyAda'}, ...
+%   stats = obsolete_visualizeDistributions(data, {'EarlyAda'}, ...
 %       'PlotTypes', {'histogram', 'qqplot', 'boxplot', 'violin'});
 %
 % Author: Claude

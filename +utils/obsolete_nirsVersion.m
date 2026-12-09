@@ -1,4 +1,4 @@
-classdef nirsVersion
+classdef obsolete_nirsVersion
     %static class used to eaesily propgate the same version across different files using 1 centralized definition
     properties(Constant)
 %         v = 'NIRSV5'; 

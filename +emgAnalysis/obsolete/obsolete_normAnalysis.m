@@ -3,7 +3,7 @@ close all; clear all; clc
 
 saveResAndFigure     = false;
 byLegOrAsym          = emgAnalysis.legDatType.bothLegs;
-rmBadMuscleMethod    = emgAnalysis.rmBadMscMtd.conservative;
+rmBadMuscleMethod    = emgAnalysis.obsolete_rmBadMscMtd.conservative;
 rmquartileOutlierMtd = emgAnalysis.rmQuartOutlierMtd.y;
 
 %% Step 1.1. Load data with bad muscle removed
@@ -11,7 +11,7 @@ rmquartileOutlierMtd = emgAnalysis.rmQuartOutlierMtd.y;
 dataYAOrig = dataYA; dataOAOrig = dataOA;
 
 %Remove bad muscles 
-[dataYA, dataOA, muscleRemoved]=emgAnalysis.removeBadMusclesFromGroupDataManual(dataYAOrig, dataOAOrig, groupNameFormatted, visitNameFormatted, rmBadMuscleMethod, rmquartileOutlierMtd,dataPath);
+[dataYA, dataOA, muscleRemoved]=emgAnalysis.obsolete_removeBadMusclesFromGroupDataManual(dataYAOrig, dataOAOrig, groupNameFormatted, visitNameFormatted, rmBadMuscleMethod, rmquartileOutlierMtd,dataPath);
 
 %% Step 1.2. Set up log + create result foldes if not exist already
 if saveResAndFigure

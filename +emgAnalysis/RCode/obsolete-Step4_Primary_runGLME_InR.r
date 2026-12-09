@@ -22,9 +22,9 @@ library(heavy)
 library(lmtest)
 library(car)
 ## load helper functions
-source("utils.r")
-source("robustlmehelper.r")
-source("make_pdp_combined.r")
+source("exploratory/utils.r")
+source("obsolete_robustlmehelper.r")
+source("obsolete_make_pdp_combined.r")
 
 resDir <- "/Volumes/Research/Shuqi/YANirsAutomaticityStudy/OAvsYAResults/Group_21YA_21OA/EMGV2_byMuscle/Group0_Ind1/ROutput/"   # <-- change this
 dat_all <- read_csv("/Volumes/Research/Shuqi/YANirsAutomaticityStudy/OAvsYAResults/Group_21YA_21OA/EMGV2_byMuscle/Group0_Ind1/ResultData/prepostonly_commonmuscles_data.csv") |>

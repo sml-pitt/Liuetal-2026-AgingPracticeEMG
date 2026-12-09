@@ -1,4 +1,4 @@
-function rmStats=getNanStats(commonMuscles,data)
+function rmStats=obsolete_getNanStats(commonMuscles,data)
     % Helper function to data removal status, count, % and by age group
     % 
     % [OUTPUTARGS] 

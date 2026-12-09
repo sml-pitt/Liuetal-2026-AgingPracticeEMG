@@ -41,7 +41,7 @@ function [assumpCheckDir, sensitivityDir, dataResDir, data, subs, dataTblAll, co
     %       now most likely we will use indiv = true, group = false.
     %   - saveResAndFigure: a boolean flag to indicate if the results should be
     %       saved, true to create folders to save results.
-    %   - rmBadMuscleMethod: Enum of class emgAnalysis.rmBadMscMtd. 3 options, 
+    %   - rmBadMuscleMethod: Enum of class emgAnalysis.obsolete_rmBadMscMtd. 3 options, 
     %           the last 2 correspond to columns in the bad
 	%           muscle excel sheet:aggressive = "RemoveAnyWithSuspecion_ShouldConsiderExcludingByLeg_decisionMad"]
     %           or conservative "Conservative_ShouldConsiderExcludingByLeg_decisionMadeBySLOn3_9"], ["badMuscles"]);
@@ -189,9 +189,9 @@ function [assumpCheckDir, sensitivityDir, dataResDir, data, subs, dataTblAll, co
     xlabel('Contextual');ylabel('EarlyAda')
     sgtitle(sprintf('Before removing bad muscles'));
         
-    if rmBadMuscleMethod ~= emgAnalysis.rmBadMscMtd.none
+    if rmBadMuscleMethod ~= emgAnalysis.obsolete_rmBadMscMtd.none
         %display the table
-        beforeRmBadMsStats = emgAnalysis.getNanStats(commonMuscles,data)
+        beforeRmBadMsStats = emgAnalysis.obsolete_getNanStats(commonMuscles,data)
              
         contVarCols = (~ismember(data.Properties.VariableNames,...
             {'group','SubID','visitFormatted','muscleLabels','muscleNameOnly','intervalNum','VisitName','VisitIdx','SubIdx'}));
@@ -200,10 +200,10 @@ function [assumpCheckDir, sensitivityDir, dataResDir, data, subs, dataTblAll, co
         badmFDir = split(badmFDir,'AUC');
         badmusclesFullFile = readtable([badmFDir{1} filesep 'AUCAUFMAUEMGQualityOverview.xlsx']); 
         fprintf('\n\n-------- Removing bad muscles identified manually recorded in excel (file path: %s ------- \n\n',[badmFDir{1} filesep 'AUCAUFMAUEMGQualityOverview.xlsx'])
-        if rmBadMuscleMethod == emgAnalysis.rmBadMscMtd.aggressive
+        if rmBadMuscleMethod == emgAnalysis.obsolete_rmBadMscMtd.aggressive
             badmuscles = badmusclesFullFile(~cellfun(@isempty, badmusclesFullFile.RemoveAnyWithSuspecion_MusclesWeShouldConsiderExcludingIfRunnin),:);
             badmuscles = renamevars(badmuscles, ["RemoveAnyWithSuspecion_MusclesWeShouldConsiderExcludingIfRunnin"], ["badMuscles"]);
-        elseif rmBadMuscleMethod == emgAnalysis.rmBadMscMtd.conservative
+        elseif rmBadMuscleMethod == emgAnalysis.obsolete_rmBadMscMtd.conservative
             badmuscles = badmusclesFullFile(~cellfun(@isempty, badmusclesFullFile.Conservative_ShouldConsiderExcludingIfRunningAnalysisByLeg_deci),:);
             badmuscles = renamevars(badmuscles, ["Conservative_ShouldConsiderExcludingIfRunningAnalysisByLeg_deci"], ["badMuscles"]);
         end
@@ -227,7 +227,7 @@ function [assumpCheckDir, sensitivityDir, dataResDir, data, subs, dataTblAll, co
         end
         
         %display the table
-        afterRmBadMsStats = emgAnalysis.getNanStats(commonMuscles,data)
+        afterRmBadMsStats = emgAnalysis.obsolete_getNanStats(commonMuscles,data)
         
         % Visualize the data after removal
         f2= figure(); 
@@ -299,7 +299,7 @@ function [assumpCheckDir, sensitivityDir, dataResDir, data, subs, dataTblAll, co
     outlierDir = setupDataPath('AUC','','','');
     outlierDir = split(outlierDir,'AUC');        
     [data,f3] = emgAnalysis.removeQuartileOutlier(data, rmquartileOutlierMtd, outlierDir{1});
-    afterQuartileStats = emgAnalysis.getNanStats(commonMuscles,data)
+    afterQuartileStats = emgAnalysis.obsolete_getNanStats(commonMuscles,data)
 
     %Decision: for now decided to only do removal for quartile outliers
     %identified as yes in the excel, the aggressive (maybe) vs yes version

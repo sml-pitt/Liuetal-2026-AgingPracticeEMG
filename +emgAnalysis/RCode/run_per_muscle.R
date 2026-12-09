@@ -405,7 +405,7 @@
   # Follow-up 2.1 and C for Follow-up 2.2; `comparator_label` carries
   # the correct tag for logging and TOST CSV provenance.
   #
-  # CHANGED: previously this block called .tost_equivalence_in_B()
+  # CHANGED: previously this block called obsolete_tost_equivalence_in_B()
   # once per term, which reran the same cluster bootstrap on the
   # comparator data once per term and used only one column of the
   # resulting eta^2_p distribution each time. The cluster bootstrap

@@ -167,7 +167,7 @@ end
 close all; clc
 genericDataName = 'regbeta';
 
-suffix = {'coef_lowvif_x1react','coef_lowvif_x2context','coef_all_x1react','coef_all_x2context'};
+suffix = {'coef_lowvif_x1react','coef_lowvif_x2context'};%exploratory: {'coef_all_x1react','coef_all_x2context'};
 %proximal to distal, parameter name format: NormfVM_s_coef_all_x1react
 paramByMsBase = ([strcat('Normf',emgAnalysis.emgConsts.yaMuscleOrder(end:-1:1)) ,...
     strcat('Norms',emgAnalysis.emgConsts.yaMuscleOrder(end:-1:1))]);

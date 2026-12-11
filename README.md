@@ -256,15 +256,3 @@ reproduce the paper.
 
 </detail>
 
----
-
-## Transparency notes
-
-- **"fixedBadPerson"** in the result folder name (`EMGV5_norm_reg_fixedBadPerson`)
-  refers to a manual fix made during processing. The fix is not needed to
-  reproduce the results from the shared data.
-  <!-- TODO: describe the fix in one or two sentences. -->
-
-## License
-
-MIT, see `LICENSE`.

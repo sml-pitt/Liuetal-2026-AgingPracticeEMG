@@ -79,6 +79,7 @@ if saveResAndFigure
         % vifdescp = 'dim1 = (biased), dim2 = subjects, dim3 = muscles';
         % save([curResDir 'stage1VIF_' genericDataName '_normedBy_' char(normMtd) '_RmdBadMsBy_' char(badMsRemoveMethod)],'vifs_ya','vifs_oa','vifdescp','-v7.3')
     end
+    if ~isfolder(curResDir), mkdir(curResDir); end % fresh output root (portable): RmBiasTMBase/ may not exist yet
     save([curResDir 'groupAdaptData_normedBy_' char(normMtd) '_RmdBadMsBy_' char(badMsRemoveMethod) '_Biased' fileNameTag ...
             '_' genericDataName],'dataOA','dataYA','-v7.3')
     vifdescp = 'dim1 = (biased, unbiased), dim2 = subjects, dim3 = muscles';

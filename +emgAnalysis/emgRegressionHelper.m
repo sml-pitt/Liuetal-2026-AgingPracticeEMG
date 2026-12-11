@@ -53,7 +53,7 @@ classdef emgRegressionHelper
             
             indivFlag = 0;
             binwidth=5; %Window of the running average
-            trialMarkerFlag=1; %1 if you want to separete the time course by trial 0 to separece by condition 
+            trialMarkerFlag=0; %1 if you want to separete the time course by trial 0 to separece by condition 
             % indivFRlag=1; %0 to plot group mean 1 to plot indiv subjects
             indivSubs=[]; %Use when you want to plot a specidfic subject in a group 
             colorOrder=[]; %Let the function take care of this at least you wanted in a specific set of color then by my guess and add the list here
@@ -63,7 +63,7 @@ classdef emgRegressionHelper
             plotHandles=[];
             alignIni=150;% 100 %forAdapt1st100 and AdaptPost_1st100Last40; %0 %for AllConds_exceptShort
             alignEnd=50;  %40 %for AdaptPost_1st100Last40; %0 %for Adapt1st100 and AllConds_exceptShort
-            conditions = {'Adaptation','OGPost'};%{'Adaptation'};
+            conditions = {'Adaptation'};%,'OGPost'};%{'Adaptation'};
             condSaveTag = ['AdaptOGPost ' dataName];
             adaptData=cellfun(@(x) x.adaptData,{dataOA.Pre,dataOA.Post,...
                 dataYA.Pre,dataYA.Post},'UniformOutput',false); %Notice that adaptDataGroups(1) decide that I only want to plot the CG group 
@@ -80,9 +80,10 @@ classdef emgRegressionHelper
                 yline(0)
                 if saveResAndFigure
                     set(gcf,'renderer','painters')
-                    saveas(f,[resDir 'bothlegs_TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_bothlegs_' titleSuffix '_indiv' num2str(indivFlag)])
-                    saveas(f,[resDir 'bothlegs_TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_bothlegs_' titleSuffix '_indiv' num2str(indivFlag)],'png')
-                    saveas(f,[resDir 'bothlegs_TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_bothlegs_' titleSuffix '_indiv' num2str(indivFlag)],'epsc')
+                    %avoid saving for performance
+                    % saveas(f,[resDir 'bothlegs_TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_bothlegs_' titleSuffix '_indiv' num2str(indivFlag)])
+                    % saveas(f,[resDir 'bothlegs_TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_bothlegs_' titleSuffix '_indiv' num2str(indivFlag)],'png')
+                    % saveas(f,[resDir 'bothlegs_TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_bothlegs_' titleSuffix '_indiv' num2str(indivFlag)],'epsc')
                 end
             end
             
@@ -112,10 +113,11 @@ classdef emgRegressionHelper
                         labelsuffx = strjoin(byMsParams([1:5] + 5*(subgrp-1))');
                     end
                     labelsuffx = regexprep(regexprep(labelsuffx,'_s_L2normPercentUnit',''),'Norm','');
-                    set(gcf,'renderer','painters')
-                    saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)])
-                    saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)],'png')
-                    saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)],'epsc')
+                    %don't save for now, for performance
+                    % set(gcf,'renderer','painters')
+                    % saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)])
+                    % saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)],'png')
+                    % saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)],'epsc')
                 end
             end
         end

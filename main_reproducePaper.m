@@ -24,7 +24,7 @@ run(fullfile(fileparts(mfilename('fullpath')), 'setup_paths.m'));
 % intermediate data first (see README.md, "Recomputing the regression betas").
 doRecomputeBetas = false;  % Step5_1 + Step6: group files -> regbeta file (needs ParamsForGroupPlot/, ~hours)
 doRecomputeRInput = false; % Step10-13: regbeta file -> tables fed to R
-doRunR           = true;   % Step14 (R): statistics; set false to use the shipped ROutput/
+doRunR           = false;   % Step14 (R): statistics; set false to use the shipped ROutput/
 
 emgAnalysis.io.runConfig(struct( ...
     'saveFigures', true, ...               % save all figures/tables

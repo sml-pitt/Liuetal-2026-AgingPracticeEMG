@@ -30,20 +30,27 @@ function p = getPaths(reload)
 %   rLocalMirror  legacy only: local copy of NormByTMFast used by R
 %   labToolsRoot  location of labTools
 %   rscript       Rscript executable
+%   serverRoot    lab server mount (X:, Z:, /Volumes/Research, ...), also used
+%                 by setupDataPath
 %   yaStudyRoot / oaStudyRoot   legacy only: study roots on the server
 %
 % See also: emgAnalysis.io.resolveRead, emgAnalysis.io.groupParamsFile,
 %   emgAnalysis.io.rawExpFile, emgAnalysis.io.demographicsFile
 
     if nargin < 1, reload = false; end
-    if ~reload && isappdata(0, 'emgAnalysis_paths')
-        % appdata survives "clear all" inside the step scripts
-        p = getappdata(0, 'emgAnalysis_paths');
-        return
-    end
-
     repoRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     cfgFile  = fullfile(repoRoot, 'config', 'paths.json');
+    key      = cacheKey(cfgFile);
+    if ~reload && isappdata(0, 'emgAnalysis_paths')
+        % appdata survives "clear all" inside the step scripts. The cache is
+        % rebuilt automatically whenever this file or config/paths.json
+        % changes, so editing the server drive below takes effect at once.
+        p = getappdata(0, 'emgAnalysis_paths');
+        if isfield(p, 'cacheKey') && isequal(p.cacheKey, key)
+            return
+        end
+    end
+
     cfg = struct();
     if isfile(cfgFile)
         cfg = jsondecode(fileread(cfgFile));
@@ -56,14 +63,17 @@ function p = getPaths(reload)
     p.labToolsRoot = getField(cfg, 'labToolsRoot', '');
     p.rscript      = getField(cfg, 'rscript', 'Rscript');
 
+    % ---- Lab server mount: EDIT HERE for your machine --------------------
+    % (or set "legacyServerRoot" in config/paths.json, which takes priority)
+    windowsServer = 'X:';                 % e.g. 'X:' or 'Z:'
+    macServer     = '/Volumes/Research';
+    % -----------------------------------------------------------------------
+    if ispc, defaultServer = windowsServer; else, defaultServer = macServer; end
+    p.serverRoot = regexprep(getField(cfg, 'legacyServerRoot', defaultServer), '(?<=.)[\\/]+$', ''); % drop trailing slash
+
     switch p.layout
         case 'legacy'
-            if ispc
-                defaultServer = 'Z:';
-            else
-                defaultServer = '/Volumes/Research';
-            end
-            server = getField(cfg, 'legacyServerRoot', defaultServer);
+            server = p.serverRoot;
             p.yaStudyRoot = fullfile(server, 'Shuqi', 'YANirsAutomaticityStudy');
             p.oaStudyRoot = fullfile(server, 'Shuqi', 'NirsAutomaticityStudy');
             p.resRoot  = fullfile(p.yaStudyRoot, 'OAvsYAResults', 'Group_21YA_21OA', ...
@@ -100,7 +110,17 @@ function p = getPaths(reload)
                 'Unknown layout "%s" in %s. Use "legacy" or "portable".', p.layout, cfgFile);
     end
 
+    p.cacheKey = key;
     setappdata(0, 'emgAnalysis_paths', p);
+end
+
+function k = cacheKey(cfgFile)
+% Modification stamps of this file and of config/paths.json: the cached
+% struct is reused only while both are unchanged.
+    me = dir([mfilename('fullpath') '.m']);
+    k  = {me.datenum, me.bytes};
+    c  = dir(cfgFile);
+    if isempty(c), k(end+1:end+2) = {[], []}; else, k(end+1:end+2) = {c.datenum, c.bytes}; end
 end
 
 function v = getField(s, name, default)

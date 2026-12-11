@@ -199,7 +199,7 @@ All file locations go through `+emgAnalysis/+io`. `getPaths` reads
 | `outputRoot` | portable: where results are written (default `<repo>/results`) |
 | `labToolsRoot` | labTools folder, added to the path by `setup_paths.m` |
 | `rscript` | Rscript executable used by `main_reproducePaper.m` |
-| `legacyServerRoot` | legacy: server mount (default `/Volumes/Research` on macOS, `Z:` on Windows) |
+| `legacyServerRoot` | legacy: server mount. Default `/Volumes/Research` on macOS and `X:` on Windows, set by `windowsServer` / `macServer` in `+emgAnalysis/+io/getPaths.m`. Also used by `setupDataPath.m`. Changes to either file are picked up automatically, no MATLAB restart needed |
 | `rLocalMirror` | legacy: local folder R works in (default `~/Downloads/EMGV5local`) |
 
 In the **legacy** layout the code reads and writes the lab server tree in

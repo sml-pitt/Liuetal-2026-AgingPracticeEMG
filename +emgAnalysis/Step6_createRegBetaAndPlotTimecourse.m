@@ -53,14 +53,20 @@ genericDataName = 'regbeta'; %overall data name for this type of data,
     emgAnalysis.emgConsts.visitNumYA);
 epReact = ep{1}(strcmp(ep{1}.Properties.ObsNames,'Adaptation_{2-5}'),:);
 epContext = lateAdaEp{3};
+%Exploratory regression parameters (x1-/x2-only fits, F-tests, cosines,
+%partial correlations, log decomposition, ...) are not used in the paper.
+%Default off: only coef/se/pval (all + lowvif), R2 and VIF are appended.
+%Set true to also compute them (needed by the exploratory parts of
+%Step11/Step12 and determineX1ReactTimeConstant).
+computeExploratoryRegParams = false;
 %call the append fcn
 tic
 [dataYA,vifs_ya] = emgAnalysis.appendRegBetas(dataYA, ...
-    emgAnalysis.emgConsts.commonMuscles, epReact, epContext, biasRmCond);
+    emgAnalysis.emgConsts.commonMuscles, epReact, epContext, biasRmCond, computeExploratoryRegParams);
 toc
 % compute for common muscles only in OA
 [dataOA,vifs_oa] = emgAnalysis.appendRegBetas(dataOA, ...
-    emgAnalysis.emgConsts.commonMuscles, epReact, epContext, biasRmCond);
+    emgAnalysis.emgConsts.commonMuscles, epReact, epContext, biasRmCond, computeExploratoryRegParams);
 toc
 
 % Step1.2. Save data
@@ -88,8 +94,10 @@ if saveResAndFigure
 end
 
 %% Step 1.3. plot time courses
-suffix = {'coef_lowvif_x1react','coef_lowvif_x2context','coef_all_x1react','coef_all_x2context',...
-    'partial_corr_y_x1react','partial_corr_y_x2context','coef_x2only_x2context','coef_x2only_x2context'};
+suffix = {'coef_lowvif_x1react','coef_lowvif_x2context','coef_all_x1react','coef_all_x2context'};
+if computeExploratoryRegParams
+    suffix = [suffix, {'partial_corr_y_x1react','partial_corr_y_x2context','coef_x2only_x2context'}];
+end
 %proximal to distal
 paramByMsBase = ([strcat('Normf',emgAnalysis.emgConsts.yaMuscleOrder(end:-1:1)) ,...
     strcat('Norms',emgAnalysis.emgConsts.yaMuscleOrder(end:-1:1))]);

@@ -1,4 +1,4 @@
-function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epContext, unbiasCond)
+function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epContext, unbiasCond, computeExploratory)
     %Compute y~react + context +1 for every single stride. 
     %Also compute y~react + 1 and y~context + 1 for comparisons. Will also
     %get cos(data,react) and cos(data,context) in case we decide to drop
@@ -35,6 +35,14 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
     %       {'fBF'	'fGLU'	'sLG'	'sMG'}. All muscle names provided here
     %       will have a cosine computed 
     %   - epReact/epContext: a dataset indicating when is the reactive and contextual epoch
+    %   - unbiasCond: (optional) condition used to remove bias. Default
+    %       emgConsts.rmBiasNone (no bias removal).
+    %   - computeExploratory: (optional, default false) also compute and
+    %       append the exploratory parameters (univariate x1-only/x2-only
+    %       fits, nested F-tests, cosines, partial correlations, Fisher-z,
+    %       M1 and the log-scale decomposition, and their low-VIF copies).
+    %       When false only the full-model coef/se/pval (all and lowvif),
+    %       R2 and VIF are appended. See multi_regress for the list.
     %   
     %       
     % See also: 
@@ -55,8 +63,11 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
     assert(isa(groupData.Pre,'groupAdaptationData'), ...
             'input groupData.Pre must be a groupAdaptationData objects');
 
-    if nargin < 5
+    if nargin < 5 || isempty(unbiasCond)
         unbiasCond = emgAnalysis.emgConsts.rmBiasNone; %default don't remove
+    end
+    if nargin < 6 || isempty(computeExploratory)
+        computeExploratory = false; %default: main parameters only
     end
 
     %% et up parameters that are not changing
@@ -172,7 +183,7 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
                     %only add data for pre if it exists.
                     [newData{1}, newLabels{1}, newDescp{1}, newDataCol{1}] = appendNewDataPerM(newData{1}, ...
                         newLabels{1}, newDescp{1}, newDataCol{1},newLabelPrefix,muscleLabels,m, ...
-                        adaptDataPre,x1_react, x2_context, vif_threshold);
+                        adaptDataPre,x1_react, x2_context, vif_threshold, computeExploratory);
                 else
                     %if pre dodesn't exists, will append nan for every other
                     %sessions to keep parameter count consistent
@@ -183,14 +194,14 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
                 %add params for post
                 [newData{2}, newLabels{2}, newDescp{2}, newDataCol{2}] = appendNewDataPerM(newData{2}, ...
                     newLabels{2}, newDescp{2}, newDataCol{2},newLabelPrefix,muscleLabels,m, ...
-                    adaptDataPost,x1_react, x2_context, vif_threshold);
+                    adaptDataPost,x1_react, x2_context, vif_threshold, computeExploratory);
     
                 %now compute the cosine for all the other sessions
                 for i = 1:numel(adaptDataOtherVs)
                     if ~isempty(adaptDataOtherVs{i}) %if there is params file, compute the cosine
                         [newData{i+2}, newLabels{i+2}, newDescp{i+2}, newDataCol{i+2}] = appendNewDataPerM(newData{i+2}, ...
                             newLabels{i+2}, newDescp{i+2}, newDataCol{i+2},newLabelPrefix,muscleLabels,m,...
-                            adaptDataOtherVs{i},x1_react, x2_context, vif_threshold);
+                            adaptDataOtherVs{i},x1_react, x2_context, vif_threshold, computeExploratory);
                     end
                 end
             end
@@ -247,7 +258,7 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
 
     %% local function
     function [newData, newLabels, newDescp, newDataCol] = appendNewDataPerM(newData, newLabels,...
-            newDescp, newDataCol,newLabelPrefix,muscleLabels,m,adaptData, x1,x2, vif_threshold)
+            newDescp, newDataCol,newLabelPrefix,muscleLabels,m,adaptData, x1,x2, vif_threshold, computeExploratory)
         % Extract the current muscle's per-interval columns from adaptData, run
         % multi_regress on them against (x1, x2), and append the resulting
         % statistics -- with labels prefixed by the muscle's normalized-data
@@ -272,6 +283,7 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
         %       (per-interval series matching the muscle's normalized labels).
         %   - x1, x2: predictor vectors passed through to multi_regress.
         %   - vif_threshold: scalar VIF threshold passed to multi_regress.
+        %   - computeExploratory: logical passed to multi_regress.
         %
         % See also: multi_regress, addParamsToAdaptData
         %
@@ -279,7 +291,7 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
         %Finding the columns of the data
         dataColIdx=(cellfun(@(x) ~isempty(x),regexp(adaptData.data.labels,['^' newLabelPrefix{m} '[ ]?\d+$'])));
         curdata = adaptData.data.Data(:,dataColIdx); %nxcol
-        [results, var_names] = multi_regress(curdata', x1, x2, vif_threshold);
+        [results, var_names] = multi_regress(curdata', x1, x2, vif_threshold, computeExploratory);
         %index is 1:length() + [curPointer]
         newData(:,newDataCol+1:newDataCol + length(var_names)) = results;
         newLabels(:,newDataCol+1:newDataCol + length(var_names)) = cellstr([newLabelPrefix{m} '_'] + var_names);
@@ -324,7 +336,7 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
         adaptData.data = adaptData.data.appendData(newData,newLabels,newDescp);
     end
 
-    function [results, var_names] = multi_regress(y, x1, x2, vif_threshold)
+    function [results, var_names] = multi_regress(y, x1, x2, vif_threshold, computeExploratory)
         % Per-column OLS regression of y on {1, x1, x2}, with the two univariate
         % fits, nested F-tests, uncentered cosine similarities, partial
         % correlations, a Frisch-Waugh-Lovell (FWL) residual-magnitude
@@ -367,8 +379,15 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
         % ungated log/z columns) are always populated: those quantities are not
         % ill-defined by x1/x2 collinearity the way the raw full coefficients are.
         %
+        % EXPLORATORY section: everything after column 20 (univariate fits,
+        % F-tests, cosines, partial correlations, Fisher-z, M1, the log
+        % decomposition, their low-VIF copies, and the FWL identity check) is
+        % only computed when computeExploratory is true. By default only
+        % columns 1-20 are returned.
+        %
         % Examples:
-        %   [res, names] = multi_regress(Y, x1, x2, 5);
+        %   [res, names] = multi_regress(Y, x1, x2, 5);         % 20 columns
+        %   [res, names] = multi_regress(Y, x1, x2, 5, true);   % 60 columns
         %   T = array2table(res, 'VariableNames', cellstr(names));
         %
         % [Prerequisite]
@@ -376,7 +395,8 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
         %   - Statistics Toolbox: tcdf, fcdf.
         %
         % [OUTPUTARGS]
-        %   - results: n-by-V numeric matrix (V = 60). Row j holds every
+        %   - results: n-by-V numeric matrix (V = 20, or 60 with
+        %       computeExploratory). Row j holds every
         %       statistic for column j of y; column meaning is given by
         %       var_names, laid out as:
         %         Full model (y ~ 1 + x1 + x2)
@@ -388,6 +408,7 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
         %           16-18  pval_lowvif_{...}
         %           19     R2                          % full-model R^2
         %           20     VIF                         % scalar, broadcast per row
+        %         ---- columns 21-60: EXPLORATORY, only if computeExploratory ----
         %         Univariate y ~ 1 + x1
         %           21-22  coef_x1only_{intercept, x1react}
         %           23-24  se_x1only_{...}
@@ -444,80 +465,88 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
         %   - vif_threshold: scalar. If VIF(x1, x2) > vif_threshold the *_lowvif
         %       columns are returned as NaN; otherwise they mirror the ungated
         %       columns.
+        %   - computeExploratory: (optional, default false) also compute
+        %       columns 21-60.
         %
         % See also: regress, fitlm, tcdf, fcdf, getVIF, fit_ols
         %
         
         saveResidAndXs = false; %default false, to save time and space (saving x1 and residuals will add 60 params per muscle)
+        if nargin < 5 || isempty(computeExploratory)
+            computeExploratory = false;
+        end
 
         [ninterval, n]  = size(y);
         p_full  = 3;  % intercept, x1, x2
         p_uni   = 2;  % intercept, x
-    
-        % --- Full model storage ---
+
+        % --- Full model storage (always computed) ---
         coefs_all   = nan(n, p_full);
         coef_se_all = nan(n, p_full);
         coef_p_all  = nan(n, p_full);
         R2          = nan(n, 1);
-    
-        % --- Univariate y ~ 1 + x1 ---
-        coefs_x1   = nan(n, p_uni);
-        coef_se_x1 = nan(n, p_uni);
-        coef_p_x1  = nan(n, p_uni);
-        R2_x1      = nan(n, 1);
-    
-        % --- Univariate y ~ 1 + x2 ---
-        coefs_x2   = nan(n, p_uni);
-        coef_se_x2 = nan(n, p_uni);
-        coef_p_x2  = nan(n, p_uni);
-        R2_x2      = nan(n, 1);
 
         if saveResidAndXs
             resid_full  = nan(n, ninterval);
-            resid1      = nan(n, ninterval);
-            resid2      = nan(n, ninterval);
+            resid1      = nan(n, ninterval); % only filled when computeExploratory
+            resid2      = nan(n, ninterval); % only filled when computeExploratory
         end
-    
-        % --- Nested F-tests ---
-        F_full_vs_x1only = nan(n, 1);  % tests whether x2 adds to a model with x1
-        p_full_vs_x1only = nan(n, 1);
-        F_full_vs_x2only = nan(n, 1);  % tests whether x1 adds to a model with x2
-        p_full_vs_x2only = nan(n, 1);
-    
-        % --- Cosine similarities, this is similar to pearson's
-        % corrrelation r = sqrt(r2) but without centering the data---
-        cos_y_x1 = nan(n, 1);
-        cos_y_x2 = nan(n, 1);
 
-        % --- Partial correlations (shape/direction agreement of y with one
-        % regressor while controlling for the other; magnitude ignored,
-        % offset removed by the intercept). Bounded in [-1,1]. NOT VIF-gated.
-        partial_corr_x1 = nan(n, 1);  % r_partial(y, x1 | x2)
-        partial_corr_x2 = nan(n, 1);  % r_partial(y, x2 | x1)
+        if computeExploratory
+            % ============ EXPLORATORY parameters: storage ============
+            % --- Univariate y ~ 1 + x1 ---
+            coefs_x1   = nan(n, p_uni);
+            coef_se_x1 = nan(n, p_uni);
+            coef_p_x1  = nan(n, p_uni);
+            R2_x1      = nan(n, 1);
 
-        % --- Fisher-z of the partial correlations (variance-stabilized;
-        % the modeling response for the shape analysis). Finite because
-        % |partial_corr| < 1 strictly (df_full >= 1).
-        z_pcorr_x1 = nan(n, 1);
-        z_pcorr_x2 = nan(n, 1);
+            % --- Univariate y ~ 1 + x2 ---
+            coefs_x2   = nan(n, p_uni);
+            coef_se_x2 = nan(n, p_uni);
+            coef_p_x2  = nan(n, p_uni);
+            R2_x2      = nan(n, 1);
 
-        % --- Residual-magnitude ratio M1 and the log-scale decomposition
-        % responses (level-2 shape/magnitude decomposition). M1 = ||e_y|| /
-        % ||e_x_k||, residualizing on the OTHER regressor and the intercept.
-        % Positive by construction. By Frisch-Waugh-Lovell,
-        %   coef_all_x_k = partial_corr_x_k * M1_x_k   (exact, per row),
-        % so log|coef| = log|partial_corr| + log M1. The logAbs*/logM1 columns
-        % are the ready-to-model responses; aggregate them to session level by
-        % their MEAN to preserve this additive identity (see R notes).
-        M1_x1                = nan(n, 1);
-        M1_x2                = nan(n, 1);
-        logAbsCoef_x1        = nan(n, 1);
-        logAbsCoef_x2        = nan(n, 1);
-        logAbsPartialCorr_x1 = nan(n, 1);
-        logAbsPartialCorr_x2 = nan(n, 1);
-        logM1_x1             = nan(n, 1);
-        logM1_x2             = nan(n, 1);
-    
+            % --- Nested F-tests ---
+            F_full_vs_x1only = nan(n, 1);  % tests whether x2 adds to a model with x1
+            p_full_vs_x1only = nan(n, 1);
+            F_full_vs_x2only = nan(n, 1);  % tests whether x1 adds to a model with x2
+            p_full_vs_x2only = nan(n, 1);
+
+            % --- Cosine similarities, this is similar to pearson's
+            % corrrelation r = sqrt(r2) but without centering the data---
+            cos_y_x1 = nan(n, 1);
+            cos_y_x2 = nan(n, 1);
+
+            % --- Partial correlations (shape/direction agreement of y with one
+            % regressor while controlling for the other; magnitude ignored,
+            % offset removed by the intercept). Bounded in [-1,1]. NOT VIF-gated.
+            partial_corr_x1 = nan(n, 1);  % r_partial(y, x1 | x2)
+            partial_corr_x2 = nan(n, 1);  % r_partial(y, x2 | x1)
+
+            % --- Fisher-z of the partial correlations (variance-stabilized;
+            % the modeling response for the shape analysis). Finite because
+            % |partial_corr| < 1 strictly (df_full >= 1).
+            z_pcorr_x1 = nan(n, 1);
+            z_pcorr_x2 = nan(n, 1);
+
+            % --- Residual-magnitude ratio M1 and the log-scale decomposition
+            % responses (level-2 shape/magnitude decomposition). M1 = ||e_y|| /
+            % ||e_x_k||, residualizing on the OTHER regressor and the intercept.
+            % Positive by construction. By Frisch-Waugh-Lovell,
+            %   coef_all_x_k = partial_corr_x_k * M1_x_k   (exact, per row),
+            % so log|coef| = log|partial_corr| + log M1. The logAbs*/logM1 columns
+            % are the ready-to-model responses; aggregate them to session level by
+            % their MEAN to preserve this additive identity (see R notes).
+            M1_x1                = nan(n, 1);
+            M1_x2                = nan(n, 1);
+            logAbsCoef_x1        = nan(n, 1);
+            logAbsCoef_x2        = nan(n, 1);
+            logAbsPartialCorr_x1 = nan(n, 1);
+            logAbsPartialCorr_x2 = nan(n, 1);
+            logM1_x1             = nan(n, 1);
+            logM1_x2             = nan(n, 1);
+        end
+
         for j = 1:n
             yj    = y(:, j);
             valid = ~isnan(x1) & ~isnan(x2) & ~isnan(yj);
@@ -525,43 +554,46 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
             yv  = yj(valid);
             x1v = x1(valid);
             x2v = x2(valid);
-
-            % ---- Cosine similarities (uncentered) ----
-            cos_y_x1(j) = (yv' * x1v) / (norm(yv) * norm(x1v));
-            cos_y_x2(j) = (yv' * x2v) / (norm(yv) * norm(x2v));
-    
-            if nj <= p_uni %# of sample < # of parameters in the smalelst model
-                % no model is fittable, leave all remaining reg parameter as nan
-                continue
-            end
             SStot = sum((yv - mean(yv)).^2);
 
-            % ---- Univariate: y ~ 1 + x1 ----
-            %residual is per data point (per interval, for each valid
-            %interval only)
-            if saveResidAndXs
-                [coefs_x1(j, :), coef_se_x1(j, :), coef_p_x1(j, :),R2_x1(j), SSres1, ~, resid1(j,valid)] = ...
+            if computeExploratory
+                % ============ EXPLORATORY: cosines and univariate fits ============
+                % ---- Cosine similarities (uncentered) ----
+                cos_y_x1(j) = (yv' * x1v) / (norm(yv) * norm(x1v));
+                cos_y_x2(j) = (yv' * x2v) / (norm(yv) * norm(x2v));
+
+                if nj <= p_uni %# of sample < # of parameters in the smalelst model
+                    % no model is fittable, leave all remaining reg parameter as nan
+                    continue
+                end
+
+                % ---- Univariate: y ~ 1 + x1 ----
+                %residual is per data point (per interval, for each valid
+                %interval only)
+                if saveResidAndXs
+                    [coefs_x1(j, :), coef_se_x1(j, :), coef_p_x1(j, :),R2_x1(j), SSres1, ~, resid1(j,valid)] = ...
+                            fit_ols([ones(nj,1), x1v], yv, SStot);
+                else
+                    [coefs_x1(j, :), coef_se_x1(j, :), coef_p_x1(j, :),R2_x1(j), SSres1, ~, ~] = ...
                         fit_ols([ones(nj,1), x1v], yv, SStot);
-            else
-                [coefs_x1(j, :), coef_se_x1(j, :), coef_p_x1(j, :),R2_x1(j), SSres1, ~, ~] = ...
-                    fit_ols([ones(nj,1), x1v], yv, SStot);
-            end
-    
-            % ---- Univariate: y ~ 1 + x2 ----
-            if saveResidAndXs
-                [coefs_x2(j, :), coef_se_x2(j, :), coef_p_x2(j, :), R2_x2(j), SSres2, ~, resid2(j,valid)] = ...
-                     fit_ols([ones(nj,1), x2v], yv, SStot);
-            else
-                [coefs_x2(j, :), coef_se_x2(j, :), coef_p_x2(j, :), R2_x2(j), SSres2, ~, ~] = ...
-                    fit_ols([ones(nj,1), x2v], yv, SStot);
+                end
+
+                % ---- Univariate: y ~ 1 + x2 ----
+                if saveResidAndXs
+                    [coefs_x2(j, :), coef_se_x2(j, :), coef_p_x2(j, :), R2_x2(j), SSres2, ~, resid2(j,valid)] = ...
+                         fit_ols([ones(nj,1), x2v], yv, SStot);
+                else
+                    [coefs_x2(j, :), coef_se_x2(j, :), coef_p_x2(j, :), R2_x2(j), SSres2, ~, ~] = ...
+                        fit_ols([ones(nj,1), x2v], yv, SStot);
+                end
             end
 
             if nj <= p_full %# of sample < # of parameters in the full model
                  % the full model and the F test cannot be done.
                 continue
             end
-    
-            % ---- Full model: y ~ 1 + x1 + x2 ----
+
+            % ---- Full model: y ~ 1 + x1 + x2 (always computed) ----
             if saveResidAndXs
                 [coefs_all(j, :), coef_se_all(j, :), coef_p_all(j, :), R2(j), SSres_full, df_full, resid_full(j,valid)] = ...
                         fit_ols([ones(nj,1), x1v, x2v], yv, SStot);
@@ -569,13 +601,18 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
                 [coefs_all(j, :), coef_se_all(j, :), coef_p_all(j, :), R2(j), SSres_full, df_full, ~] = ...
                     fit_ols([ones(nj,1), x1v, x2v], yv, SStot);
             end
-    
+
+            if ~computeExploratory
+                continue
+            end
+
+            % ============ EXPLORATORY: F-tests, partial corr, decomposition ============
             % ---- Nested F-tests (q = p_full - p_uni = 1) ----
             q = p_full - p_uni;
             F1 = ((SSres1 - SSres_full) / q) / (SSres_full / df_full);
             F_full_vs_x1only(j) = F1;
             p_full_vs_x1only(j) = 1 - fcdf(F1, q, df_full);
-    
+
             F2 = ((SSres2 - SSres_full) / q) / (SSres_full / df_full);
             F_full_vs_x2only(j) = F2;
             p_full_vs_x2only(j) = 1 - fcdf(F2, q, df_full);
@@ -621,69 +658,91 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
             logM1_x1(j)             = log(M1_x1(j));
             logM1_x2(j)             = log(M1_x2(j));
         end
-    
-        % ---- Built-in identity check (FWL): coef = partial_corr * M1 ----
-        % Verified per row on strides where the full model was fit. M1 >= 0
-        % carries magnitude; partial_corr carries the sign. A violation here
-        % signals a sample/design mismatch and must be fixed before any Step-2
-        % decomposition is interpreted. The relative tolerance is loose enough
-        % to absorb finite-precision error at high VIF (ill-conditioned X'X)
-        % yet tight enough to catch a genuine bug.
-        idChk = ~isnan(coefs_all(:,2)) & ~isnan(partial_corr_x1) & ~isnan(M1_x1);
-        if any(idChk)
-            relTol = 1e-6;
-            lhs1 = coefs_all(idChk,2);  rhs1 = partial_corr_x1(idChk) .* M1_x1(idChk);
-            lhs2 = coefs_all(idChk,3);  rhs2 = partial_corr_x2(idChk) .* M1_x2(idChk);
-            err1 = max(abs(lhs1 - rhs1) ./ max(1, abs(lhs1)));
-            err2 = max(abs(lhs2 - rhs2) ./ max(1, abs(lhs2)));
-            assert(err1 <= relTol && err2 <= relTol, ...
-                'multi_regress:identityViolation', ...
-                ['FWL identity coef = partial_corr * M1 failed ' ...
-                 '(max rel err: x1react = %g, x2context = %g). ' ...
-                 'This signals a sample/design mismatch bug.'], err1, err2);
-        end
 
         VIF = getVIF(x1, x2);
-    
-        % --- Apply VIF filter (full model only) ---
-        if ~isnan(VIF) && VIF <= vif_threshold
+        lowVif = ~isnan(VIF) && VIF <= vif_threshold;
+
+        % --- Apply VIF filter (full model) ---
+        if lowVif
             coefs_lowvif   = coefs_all;
             coef_se_lowvif = coef_se_all;
             coef_p_lowvif  = coef_p_all;
-            % Gated Step-2/Step-3 responses, so the low-VIF sample (as in 1.1)
-            % is available WITHOUT any R-side VIF filtering. VIF is one scalar
-            % per muscle (x1, x2 are fixed across strides and visits), so gating
-            % is all-or-nothing for the muscle, exactly like the coef gating
-            % above -- it never breaks the pre/post pairing.
-            z_pcorr_x1_lowvif           = z_pcorr_x1;
-            z_pcorr_x2_lowvif           = z_pcorr_x2;
-            logAbsCoef_x1_lowvif        = logAbsCoef_x1;
-            logAbsCoef_x2_lowvif        = logAbsCoef_x2;
-            logAbsPartialCorr_x1_lowvif = logAbsPartialCorr_x1;
-            logAbsPartialCorr_x2_lowvif = logAbsPartialCorr_x2;
-            logM1_x1_lowvif             = logM1_x1;
-            logM1_x2_lowvif             = logM1_x2;
         else
             coefs_lowvif   = nan(n, p_full);
             coef_se_lowvif = nan(n, p_full);
             coef_p_lowvif  = nan(n, p_full);
-            z_pcorr_x1_lowvif           = nan(n, 1);
-            z_pcorr_x2_lowvif           = nan(n, 1);
-            logAbsCoef_x1_lowvif        = nan(n, 1);
-            logAbsCoef_x2_lowvif        = nan(n, 1);
-            logAbsPartialCorr_x1_lowvif = nan(n, 1);
-            logAbsPartialCorr_x2_lowvif = nan(n, 1);
-            logM1_x1_lowvif             = nan(n, 1);
-            logM1_x2_lowvif             = nan(n, 1);
         end
-    
+
         VIF_col = repmat(VIF, n, 1);
         x1_col = repmat(x1,1,n)'; %save this value (kind of waste of space, repeated for each stride)
         x2_col = repmat(x2,1,n)';
         results = [coefs_all,         coefs_lowvif, ...
                    coef_se_all,       coef_se_lowvif, ...
                    coef_p_all,        coef_p_lowvif, ...
-                   R2,                VIF_col,  ...
+                   R2,                VIF_col];
+
+        % --- Names ---
+        param_labels   = ["intercept", "x1react", "x2context"];
+        uni_x1_labels  = ["intercept", "x1react"];
+        uni_x2_labels  = ["intercept", "x2context"];
+        var_names = [ ...
+            "coef_all_"     + param_labels, ...
+            "coef_lowvif_"  + param_labels, ...
+            "se_all_"       + param_labels, ...
+            "se_lowvif_"    + param_labels, ...
+            "pval_all_"     + param_labels, ...
+            "pval_lowvif_"  + param_labels, ...
+            "R2", "VIF"];
+
+        if computeExploratory
+            % ============ EXPLORATORY: identity check, VIF gating, output ============
+            % ---- Built-in identity check (FWL): coef = partial_corr * M1 ----
+            % Verified per row on strides where the full model was fit. M1 >= 0
+            % carries magnitude; partial_corr carries the sign. A violation here
+            % signals a sample/design mismatch and must be fixed before any Step-2
+            % decomposition is interpreted. The relative tolerance is loose enough
+            % to absorb finite-precision error at high VIF (ill-conditioned X'X)
+            % yet tight enough to catch a genuine bug.
+            idChk = ~isnan(coefs_all(:,2)) & ~isnan(partial_corr_x1) & ~isnan(M1_x1);
+            if any(idChk)
+                relTol = 1e-6;
+                lhs1 = coefs_all(idChk,2);  rhs1 = partial_corr_x1(idChk) .* M1_x1(idChk);
+                lhs2 = coefs_all(idChk,3);  rhs2 = partial_corr_x2(idChk) .* M1_x2(idChk);
+                err1 = max(abs(lhs1 - rhs1) ./ max(1, abs(lhs1)));
+                err2 = max(abs(lhs2 - rhs2) ./ max(1, abs(lhs2)));
+                assert(err1 <= relTol && err2 <= relTol, ...
+                    'multi_regress:identityViolation', ...
+                    ['FWL identity coef = partial_corr * M1 failed ' ...
+                     '(max rel err: x1react = %g, x2context = %g). ' ...
+                     'This signals a sample/design mismatch bug.'], err1, err2);
+            end
+
+            % Gated Step-2/Step-3 responses, so the low-VIF sample (as in 1.1)
+            % is available WITHOUT any R-side VIF filtering. VIF is one scalar
+            % per muscle (x1, x2 are fixed across strides and visits), so gating
+            % is all-or-nothing for the muscle, exactly like the coef gating
+            % above -- it never breaks the pre/post pairing.
+            if lowVif
+                z_pcorr_x1_lowvif           = z_pcorr_x1;
+                z_pcorr_x2_lowvif           = z_pcorr_x2;
+                logAbsCoef_x1_lowvif        = logAbsCoef_x1;
+                logAbsCoef_x2_lowvif        = logAbsCoef_x2;
+                logAbsPartialCorr_x1_lowvif = logAbsPartialCorr_x1;
+                logAbsPartialCorr_x2_lowvif = logAbsPartialCorr_x2;
+                logM1_x1_lowvif             = logM1_x1;
+                logM1_x2_lowvif             = logM1_x2;
+            else
+                z_pcorr_x1_lowvif           = nan(n, 1);
+                z_pcorr_x2_lowvif           = nan(n, 1);
+                logAbsCoef_x1_lowvif        = nan(n, 1);
+                logAbsCoef_x2_lowvif        = nan(n, 1);
+                logAbsPartialCorr_x1_lowvif = nan(n, 1);
+                logAbsPartialCorr_x2_lowvif = nan(n, 1);
+                logM1_x1_lowvif             = nan(n, 1);
+                logM1_x2_lowvif             = nan(n, 1);
+            end
+
+            results = [results, ...
                    coefs_x1,          coef_se_x1,        coef_p_x1,   R2_x1,  ...
                    coefs_x2,          coef_se_x2,        coef_p_x2,   R2_x2,  ...
                    F_full_vs_x1only,  p_full_vs_x1only, ...
@@ -699,50 +758,39 @@ function [groupData,vifs] = appendRegBetas(groupData, muscleLabels, epReact, epC
                    logAbsCoef_x1_lowvif,         logAbsCoef_x2_lowvif, ...
                    logAbsPartialCorr_x1_lowvif,  logAbsPartialCorr_x2_lowvif, ...
                    logM1_x1_lowvif,             logM1_x2_lowvif ] ;
-        if saveResidAndXs
-           results = [results; resid_full, x1_col, x2_col,resid1,resid2];
+
+            var_names = [var_names, ...
+                "coef_x1only_"  + uni_x1_labels, ...
+                "se_x1only_"    + uni_x1_labels, ...
+                "pval_x1only_"  + uni_x1_labels, ...
+                "R2_x1reactonly" , ...
+                "coef_x2only_"  + uni_x2_labels, ...
+                "se_x2only_"    + uni_x2_labels, ...
+                "pval_x2only_"  + uni_x2_labels, ...
+                "R2_x2contextonly",...
+                "F_full_vs_x1reactonly",  "pval_full_vs_x1reactonly", ...
+                "F_full_vs_x2contextonly",  "pval_full_vs_x2contextonly", ...
+                "cos_y_x1react",          "cos_y_x2context", ...
+                "partial_corr_y_x1react",  "partial_corr_y_x2context", ...
+                "z_partial_corr_y_x1react",  "z_partial_corr_y_x2context", ...
+                "M1_x1react",  "M1_x2context", ...
+                "logAbsCoef_x1react",  "logAbsCoef_x2context", ...
+                "logAbsPartialCorr_x1react",  "logAbsPartialCorr_x2context", ...
+                "logM1_x1react",  "logM1_x2context", ...
+                "z_partial_corr_lowvif_y_x1react",  "z_partial_corr_lowvif_y_x2context", ...
+                "logAbsCoef_lowvif_x1react",  "logAbsCoef_lowvif_x2context", ...
+                "logAbsPartialCorr_lowvif_x1react",  "logAbsPartialCorr_lowvif_x2context", ...
+                "logM1_lowvif_x1react",  "logM1_lowvif_x2context"];
         end
 
-        % --- Names ---
-        param_labels   = ["intercept", "x1react", "x2context"];
-        uni_x1_labels  = ["intercept", "x1react"];
-        uni_x2_labels  = ["intercept", "x2context"];
-        var_names = [ ...
-            "coef_all_"     + param_labels, ...
-            "coef_lowvif_"  + param_labels, ...
-            "se_all_"       + param_labels, ...
-            "se_lowvif_"    + param_labels, ...
-            "pval_all_"     + param_labels, ...
-            "pval_lowvif_"  + param_labels, ...
-            "R2", "VIF", ...
-            "coef_x1only_"  + uni_x1_labels, ...
-            "se_x1only_"    + uni_x1_labels, ...
-            "pval_x1only_"  + uni_x1_labels, ...
-            "R2_x1reactonly" , ...
-            "coef_x2only_"  + uni_x2_labels, ...
-            "se_x2only_"    + uni_x2_labels, ...
-            "pval_x2only_"  + uni_x2_labels, ...
-            "R2_x2contextonly",...
-            "F_full_vs_x1reactonly",  "pval_full_vs_x1reactonly", ...
-            "F_full_vs_x2contextonly",  "pval_full_vs_x2contextonly", ...
-            "cos_y_x1react",          "cos_y_x2context", ...
-            "partial_corr_y_x1react",  "partial_corr_y_x2context", ...
-            "z_partial_corr_y_x1react",  "z_partial_corr_y_x2context", ...
-            "M1_x1react",  "M1_x2context", ...
-            "logAbsCoef_x1react",  "logAbsCoef_x2context", ...
-            "logAbsPartialCorr_x1react",  "logAbsPartialCorr_x2context", ...
-            "logM1_x1react",  "logM1_x2context", ...
-            "z_partial_corr_lowvif_y_x1react",  "z_partial_corr_lowvif_y_x2context", ...
-            "logAbsCoef_lowvif_x1react",  "logAbsCoef_lowvif_x2context", ...
-            "logAbsPartialCorr_lowvif_x1react",  "logAbsPartialCorr_lowvif_x2context", ...
-            "logM1_lowvif_x1react",  "logM1_lowvif_x2context"];
         if saveResidAndXs
+           results = [results, resid_full, x1_col, x2_col,resid1,resid2];
            var_names = [var_names, strcat("resid ", string(1:ninterval)),...
             strcat("regressor_x1react ", string(1:ninterval)),...
             strcat("regressor_x2context ", string(1:ninterval)),...
             strcat("resid_x1reactonly ", string(1:ninterval)),...
             strcat("resid_x2contextonly ", string(1:ninterval))];
-        end           
+        end
     end
 
     function [b, se, pval, R2, SSres, df, resid] = fit_ols(X, y, SStot)

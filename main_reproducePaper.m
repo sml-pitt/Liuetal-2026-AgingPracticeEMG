@@ -14,7 +14,7 @@
 % Run time / memory (tested on Windows, 24 GB RAM, 4-core Xeon, MATLAB
 % R2024a): 24 GB RAM is enough for every section; MATLAB itself used at
 % most ~6 GB (when the regbeta file is loaded). With the default switches
-% (figureMode 'paper') the whole script takes under ~30 min. The sections
+% (figureMode 'paper') the whole script takes ~12 min. The sections
 % marked [regbeta file] load the 2.0 GB group regression file (~0.5 min
 % each time). The R section
 % with the main pass (5000 bootstrap/permutation iterations) takes ~1.5 days
@@ -38,10 +38,17 @@ doRunR           = false;   % Step14 (R): statistics (main pass ~1.5 days); fals
 %             analysis scripts make (legacy behavior; see README.md,
 %             "What figureMode = 'all' adds").
 figureMode = 'paper';
+% exploratoryRegParams: also compute the exploratory regression parameters
+%   (x1-/x2-only fits, F-tests, partial correlations, ...) in Step6 and
+%   tabulate them in Step11/Step12. Not in the paper. Only takes effect with
+%   figureMode 'all' and the 'legacy' layout (needs Level 0 data and
+%   doRecomputeBetas); otherwise it is forced to false.
+exploratoryRegParams = false;
 
 emgAnalysis.io.runConfig(struct( ...
     'saveFigures', true, ...               % save all figures/tables
-    'figureMode', figureMode));
+    'figureMode', figureMode, ...
+    'exploratoryRegParams', exploratoryRegParams));
 emgAnalysis.io.seedOutputs(); % portable layout: copy shipped tables to the output folder (never overwrites)
 paths = emgAnalysis.io.getPaths();
 

@@ -56,9 +56,10 @@ epContext = lateAdaEp{3};
 %Exploratory regression parameters (x1-/x2-only fits, F-tests, cosines,
 %partial correlations, log decomposition, ...) are not used in the paper.
 %Default off: only coef/se/pval (all + lowvif), R2 and VIF are appended.
-%Set true to also compute them (needed by the exploratory parts of
-%Step11/Step12 and determineX1ReactTimeConstant).
-computeExploratoryRegParams = false;
+%Set runConfig field 'exploratoryRegParams' (main_reproducePaper) to true to
+%also compute them (needed by the exploratory parts of Step11/Step12 and
+%determineX1ReactTimeConstant). Forced false in 'paper' mode / portable layout.
+computeExploratoryRegParams = emgAnalysis.io.exploratoryRegParams();
 %call the append fcn
 tic
 [dataYA,vifs_ya] = emgAnalysis.appendRegBetas(dataYA, ...

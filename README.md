@@ -80,12 +80,18 @@ The data are in a separate data repository (see [Data](#data)).
      - `'all'`: also every exploratory and sensitivity comparison the
        analysis scripts make (the legacy behavior). See
        [What figureMode = 'all' adds](#what-figuremode--all-adds).
+   - `exploratoryRegParams` (Section 0, default `false`): also compute the
+     exploratory regression parameters (x1-/x2-only fits, F-tests, partial
+     correlations, ...) in Step6 and tabulate them in Step11/Step12. None is
+     in the paper. Step6, Step11 and Step12 all read this one setting
+     (`emgAnalysis.io.exploratoryRegParams()`), so they always agree. It is
+     forced to `false` with `figureMode = 'paper'` or the `portable` layout,
+     because the shipped regbeta file does not contain these parameters.
    - By default the code takes the published data that includes fitted regression coefficients of the EMG (from 1st stage model), and fitted 2nd stage linear mixed effect model from R with bootstrapped CI and permuted p-values. Then the code simply plots the results and generate the table in proper format.
-     - Run time: under ~30 min in total. Measured per section: Table 1 and
-       Table S4 < 1 min each, Fig 1b 2 min, Fig 1c 1 min, Figs 2a/3a/S8 7 min
-       (`figureMode = 'paper'`; 9 min with `'all'`), Figs 2–5/S1–S7 and
-       Tables 2, 3, S1–S3 15 min (measured with `'all'`; `'paper'` skips the
-       extra plots, so it is shorter). Results take ~0.2 GB.
+     - Run time: ~12 min in total with `figureMode = 'paper'` (~30 min with
+       `'all'`). Measured per section (`'paper'`): Table 1 and Table S4
+       < 1 min each, Fig 1b 1.4 min, Fig 1c 0.6 min, Figs 2a/3a/S8 2.3 min,
+       Figs 2–5/S1–S7 and Tables 2, 3, S1–S3 7.6 min. Results take ~0.2 GB.
    - The user can choose to re-fit the 1st stage EMG linear regression equation by setting 'doRecomputeBetas = true' and then run main_reproducePaper.m.
      - It starts from the shipped file with bad muscles already removed
        (`biasedData/groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat`).
@@ -340,7 +346,7 @@ table1_demographics.m      Table 1
 setup_paths.m              adds the repo + labTools to the path
 config/paths.template.json copy to config/paths.json
 +emgAnalysis/              analysis steps (StepN_*.m) and helper classes
-  +io/                     path handling and run settings (getPaths, runStep, runConfig, paperOnly, syncForR, ...)
+  +io/                     path handling and run settings (getPaths, runStep, runConfig, paperOnly, exploratoryRegParams, syncForR, ...)
   RCode/                   R statistics (Step14 + pipeline files)
 +utils/                    shared helpers (subject IDs, plotting, t-tests)
 setupDataPath.m            legacy lab-server path helper (upstream steps only)

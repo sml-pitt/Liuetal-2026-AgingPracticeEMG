@@ -108,6 +108,16 @@ for unbias = 0:1 %main analysis should really only focus on unbiased. (build nul
                 'logAbsCoef_x1react','logAbsCoef_x2context',...
                 'logAbsPartialCorr_x1react','logAbsPartialCorr_x2context',...
                 'logM1_x1react','logM1_x2context'};
+            % Same setting as Step6 (runConfig 'exploratoryRegParams', default
+            % false): when false the regbeta file has only the main regression
+            % parameters. R2_lowvif is needed by "Step 2" below (R2 adaptation vs baseline).
+            computeExploratoryRegParams = emgAnalysis.io.exploratoryRegParams();
+            if computeExploratoryRegParams
+                suffix = [suffix, {'R2_lowvif'}];
+            else
+                suffix = {'coef_all_x1react','coef_all_x2context',...
+                    'coef_lowvif_x1react','coef_lowvif_x2context','R2','R2_lowvif','VIF'};
+            end
             %only need to focus on low vif only and x2only bc the all was used for sensitivity analysis only
             %here only need to build null for the main variables of interests
             %which is lowvif only.

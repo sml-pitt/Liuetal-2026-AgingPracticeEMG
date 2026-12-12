@@ -18,10 +18,17 @@ function cfg = runConfig(newCfg)
 %                                examples (needs the 2.0 GB regbeta file).
 %                                Only used when figureMode is 'all': Figure
 %                                1b only needs the AUC06 files.
+%   exploratoryRegParams [false] compute (Step6) and tabulate (Step11,
+%                                Step12) the exploratory regression
+%                                parameters, which are not in the paper.
+%                                Read it with emgAnalysis.io.exploratoryRegParams(),
+%                                which forces false with figureMode 'paper'
+%                                or the 'portable' layout.
 %
 % Stored with setappdata so the settings survive "clear all" in the scripts.
 
-    defaults = struct('saveFigures', true, 'figureMode', 'all', 'step8_2_groupFitExamples', true);
+    defaults = struct('saveFigures', true, 'figureMode', 'all', 'step8_2_groupFitExamples', true, ...
+        'exploratoryRegParams', false);
     key = 'emgAnalysis_runConfig';
     if nargin == 1
         if isempty(newCfg)

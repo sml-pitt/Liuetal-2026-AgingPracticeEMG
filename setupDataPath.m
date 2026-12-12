@@ -25,41 +25,34 @@ function [datapath, datapathspliter, resultPath, subjectID, visitNum] = setupDat
     %    i.e., AUF01V01
     %    - visitNum: integer representing the visit number, 1 through 4
     
+    % Server mount (X:, Z:, /Volumes/Research, ...) comes from
+    % emgAnalysis.io.getPaths, so it is set in one place only.
+    server = emgAnalysis.io.getPaths().serverRoot;
     if contains(subjectID, 'SAS') || contains(subjectID,'SAH') %spinal adapt study
-        datapath = ['Z:\SpinalAdaptStudy\Data\' subjectID '\'];
+        datapath = [server '\SpinalAdaptStudy\Data\' subjectID '\'];
     elseif contains(subjectID,'MAU')
-        datapath = ['Z:\Shuqi\MAuto3VisitsStudy\Data\' subjectID '\' visitNumStr '\'];
-%         if contains(subjectID,{'AUF','ParamsForGroupPlot'}) 
+        datapath = [server '\Shuqi\MAuto3VisitsStudy\Data\' subjectID '\' visitNumStr '\'];
+%         if contains(subjectID,{'AUF','ParamsForGroupPlot'})
     elseif contains(subjectID,'AUC')
-        datapath = ['Z:\Shuqi\YANirsAutomaticityStudy\Data\' subjectID '\' visitNumStr '\'];
+        datapath = [server '\Shuqi\YANirsAutomaticityStudy\Data\' subjectID '\' visitNumStr '\'];
     elseif contains(subjectID,'AUF')
-        datapath = ['Z:\Shuqi\NirsAutomaticityStudy\Data\' subjectID '\' visitNumStr '\'];
+        datapath = [server '\Shuqi\NirsAutomaticityStudy\Data\' subjectID '\' visitNumStr '\'];
     elseif contains(subjectID,'BW')
-        datapath = ['Z:\BrainWalk\Data\' subjectID '\' visitNumStr '\'];
+        datapath = [server '\BrainWalk\Data\' subjectID '\' visitNumStr '\'];
     end
     resultPath = [datapath 'Results\'];
 
     if nargin>=3 && ~isempty(loadPathSuffix)
         datapath = [datapath loadPathSuffix '\'];
     end
-    
+
     if nargin==4 && ~isempty(savePathSuffix)
         resultPath = [resultPath savePathSuffix '\'];
     end
 
-    if strcmp(filesep,'/') %mac enviroment, replace \ with /
-        datapath = replace(datapath,"\","/");
-        datapath = replace(datapath,'X:','/Volumes/Research');
-        resultPath = replace(resultPath,"\","/");
-        resultPath = replace(resultPath,'X:','/Volumes/Research');
-        datapath = replace(datapath,"\","/");
-        datapath = replace(datapath,'Z:','/Volumes/Research');
-        resultPath = replace(resultPath,"\","/");
-        resultPath = replace(resultPath,'Z:','/Volumes/Research');
-    else
-        datapath = replace(datapath,"/","\");
-        resultPath = replace(resultPath,"/","\");
-    end
+    % use the separator of this OS (\ on Windows, / on mac/linux)
+    datapath   = replace(datapath,   ["\","/"], filesep);
+    resultPath = replace(resultPath, ["\","/"], filesep);
     datapathspliter = filesep;
     subjectID = [subjectID visitNumStr];
     if ~isempty(visitNumStr)

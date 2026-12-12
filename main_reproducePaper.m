@@ -6,38 +6,57 @@
 %
 % Every step script runs in its own clean workspace (emgAnalysis.io.runStep),
 % so sections can be run in any order once their inputs exist.
-% Inputs/outputs: config/paths.json (see README.md). Collected copies of
-% each element are put in <results>/PaperFigures and <results>/PaperTables
-% by the last section.
+% Inputs/outputs: config/paths.json (see README.md). Each display element
+% is saved in its own folder, <results>/<Element>/ (e.g. results/Fig2a_Fig3a/,
+% results/Table2/), by the section that makes it (figureMode 'paper'). With
+% figureMode 'all' the last section copies them there instead.
 %
-% Run time / memory: the sections marked [regbeta file] load the 8.3 GB
-% group regression file (needs >= 32 GB RAM, ~10-20 min to load each time).
-% The R section with the main pass (5000 bootstrap/permutation iterations)
-% takes several hours.
+% Run time / memory (tested on Windows, 24 GB RAM, 4-core Xeon, MATLAB
+% R2024a): 24 GB RAM is enough for every section; MATLAB itself used at
+% most ~6 GB (when the regbeta file is loaded). With the default switches
+% (figureMode 'paper') the whole script takes under ~30 min. The sections
+% marked [regbeta file] load the 2.0 GB group regression file (~0.5 min
+% each time). The R section
+% with the main pass (5000 bootstrap/permutation iterations) takes ~1.5 days
+% on a 7-core Mac (9-13 h per outcome) and longer on Windows (R runs serially).
 
 %% Section 0. Setup (always run first)
-clc; close all;
-run(fullfile(fileparts(mfilename('fullpath')), 'setup_paths.m'));
-
+clc; close all; clear all;
+% run(fullfile(fileparts(mfilename('fullpath')), 'setup_paths.m'));
+setup_paths
 % What to run. The defaults reproduce all display elements from the
 % shipped intermediate data; the two recompute switches regenerate those
-% intermediate data first (see README.md, "Recomputing the regression betas").
-doRecomputeBetas = false;  % Step5_1 + Step6: group files -> regbeta file (needs ParamsForGroupPlot/, ~hours)
-doRecomputeRInput = false; % Step10-13: regbeta file -> tables fed to R
-doRunR           = false;   % Step14 (R): statistics; set false to use the shipped ROutput/
+% intermediate data first (see README.md, "If you want to refit the stage 1
+% and stage 2 model").
+doRecomputeBetas = false;  % Step6: shipped bad-muscle-removed file -> regbeta file (~26 min, writes 1.4 GB); legacy layout also runs Step5_1
+doRecomputeRInput = false; % Step10-13: regbeta file -> tables fed to R (~20-30 min)
+doRunR           = false;   % Step14 (R): statistics (main pass ~1.5 days); false = use the shipped ROutput/
+
+% Which figures to make:
+%   'paper' : only the display elements in the paper (default; faster)
+%   'all'   : also every exploratory and sensitivity comparison the
+%             analysis scripts make (legacy behavior; see README.md,
+%             "What figureMode = 'all' adds").
+figureMode = 'paper';
 
 emgAnalysis.io.runConfig(struct( ...
     'saveFigures', true, ...               % save all figures/tables
-    'step8_2_groupFitExamples', false));   % Fig 1b only needs the AUC06 files
+    'figureMode', figureMode));
 emgAnalysis.io.seedOutputs(); % portable layout: copy shipped tables to the output folder (never overwrites)
 paths = emgAnalysis.io.getPaths();
 
-%% (Optional) Recompute the regression betas from the pre-processed EMG group files
-% Inputs : ParamsForGroupPlot/{YA,OA}/V0x/GroupV0x_Reduced_emg_kin_noDatlog.mat
-% Outputs: NormByTMFast/groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat
-%          NormByTMFast/RmBiasTMBase/groupAdaptData_..._BiasedAndUnbiased_TMBase_regbeta.mat
+%% (Optional) Recompute the regression betas
+% Portable layout (downloaded data): Step6 starts from the shipped
+%   NormByTMFast/biasedData/groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat
+%   (bad muscles already removed). ~26 min; writes a 1.4 GB regbeta file.
+% Legacy layout (lab server): Step5_1 first rebuilds that file from
+%   ParamsForGroupPlot/{YA,OA}/V0x/GroupV0x_Reduced_emg_kin_noDatlog.mat
+%   (raw group files, available on request).
+% Output: NormByTMFast/RmBiasTMBase/groupAdaptData_..._BiasedAndUnbiased_TMBase_regbeta.mat
 if doRecomputeBetas
-    emgAnalysis.io.runStep('Step5_1_createBadMsRemovedDataAndPlotNorms'); % remove bad muscles (3 SD on EMG norm)
+    if strcmp(paths.layout, 'legacy')
+        emgAnalysis.io.runStep('Step5_1_createBadMsRemovedDataAndPlotNorms'); % remove bad muscles (3 SD on EMG norm)
+    end
     emgAnalysis.io.runStep('Step6_createRegBetaAndPlotTimecourse');       % remove TMBase bias, fit regression betas
 end
 
@@ -58,7 +77,7 @@ table1_demographics();
 emgAnalysis.io.runStep('Step8_2_createRegExample');
 
 %% Figure 1c. Regressors compared between groups (checkerboards) [regbeta file]
-% Produced by "Step 1.2" of Step16 (the other sections of Step16 are exploratory).
+% Produced by "Step 1.2" of Step16 (Steps 2-3 are exploratory; figureMode 'all' only).
 emgAnalysis.io.runStep('Step16_exploratory_compRegressorsBtwGroups');
 
 %% Figures 2a, 3a, S8. Time courses during adaptation [regbeta file]
@@ -97,12 +116,18 @@ end
 %   anova2wayMixedResult_<o>_Unbiased.csv  : Table 2 (x1react), Table 3 (x2context), Table S2 (emgnorm)
 %   specificy_pvalue_<o>_Unbiased.csv      : Table S1 (x1react + x2context), Table S3 (emgnorm)
 % "Step 3" of Step15 compares the original vs outlier-removed results
-% (sensitivity analysis reported in the text).
+% (sensitivity analysis reported in the text; printed to the log).
+% figureMode 'all' also plots the outlier-removed results, the beta bar
+% charts and the EMG norm / R2 follow-ups.
 emgAnalysis.io.runStep('Step15_mainAnalysis_2wayMixedAnova');
 
 %% Table S4. Participants excluded per muscle (high VIF / missing data)
 emgAnalysis.io.runStep('Step17_AuxVar_checkNumSampleNan');
 
-%% Collect all display elements into PaperFigures/ and PaperTables/
-emgAnalysis.io.collectPaperOutputs();
+%% Collect all display elements into <outputRoot>/<Element>/
+% Only needed with figureMode 'all': with 'paper' every section already
+% saved its element straight into <outputRoot>/<Element>/.
+if ~emgAnalysis.io.paperOnly()
+    emgAnalysis.io.collectPaperOutputs();
+end
 fprintf('\nDone. Results in %s\n', paths.resRoot);

@@ -26,10 +26,17 @@ The data are in a separate data repository (see [Data](#data)).
   `adaptationData`, `groupAdaptationData` and `subjectData`, and the functions
   `getEarlyLateData_v2`, `PlotHelper` and `utils.normalityTestWithFig`.
   <!-- TODO(release): re-pin labTools to the final commit (after merging the local PlotHelper changes) and update this line. -->
-- **R** ≥ 4.3 (tested with 4.5.1), with packages nlme, lme4, lmerTest,
-  effectsize, boot, permuco, scales and jsonlite; brunnermunzel is optional.
-  `parallel` multicore is used on macOS/Linux.
-- **Hardware**: ≥ 32 GB RAM for the sections that load the 8.3 GB regression file.
+- **R** ≥ 4.3 (tested with 4.5.1 on macOS and 4.6.2 on Windows), with packages
+  nlme, lme4, lmerTest, effectsize, boot, permuco, scales and jsonlite;
+  brunnermunzel is optional.
+  `parallel` multicore is used on macOS/Linux; on Windows R runs serially.
+- **Hardware**: 24 GB RAM is enough for every section (tested on a Windows PC
+  with 24 GB RAM, Intel Xeon E3-1290 V2, 4 cores / 8 threads, MATLAB R2024a).
+  MATLAB itself used at most ~6 GB (while the 2.0 GB regression file is
+  loaded; 3 GB while refitting the betas). Run one MATLAB session at a time on
+  smaller machines.
+  About 7 GB of free disk space for the data, plus ~0.2 GB for the default
+  results (~2 GB if you also refit the betas).
 
 
 
@@ -38,9 +45,9 @@ The data are in a separate data repository (see [Data](#data)).
 1. **Get the software** (see [Requirements](#requirements)): MATLAB, R and the
    required packages, and labTools at the pinned commit.
 2. **Download the data repository** to any folder, e.g. `/data/AgingPracticeEMG`.
-- File size expected: xx,
-- RAM required on the machine to load these files and run the code successfully: xxx
-4. **Configure paths**: copy `config/paths.template.json` to
+   - Download size: 6.4 GB (1,760 files); see [Data](#data) for what each file is used for.
+   - RAM: 24 GB is enough to load these files and run every section (see [Requirements](#requirements)).
+3. **Configure paths**: copy `config/paths.template.json` to
    `config/paths.json` and set the following fields.
    ```json
    {
@@ -52,20 +59,58 @@ The data are in a separate data repository (see [Data](#data)).
    }
    ```
    - `outputRoot` is where results are written. Leave it empty for `<repo>/results`.
+   - **Windows: keep `dataRoot` and `outputRoot` short** (e.g. `C:\aging\data`,
+     `C:\aging\results`). Some file paths below them are ~200 characters long,
+     and R cannot open files whose full path exceeds Windows' 260-character
+     limit (MATLAB can). Alternatively, enable long paths in Windows
+     (`LongPathsEnabled`). macOS and Linux are not affected.
    - The downloaded data are never modified.
    - `rscript` is the full path to Rscript if it is not on your `PATH`
      (e.g. `C:\\Program Files\\R\\R-4.5.1\\bin\\Rscript.exe`).
    - `layout` by default use `portable`, unless you are an authorized user with server and raw data acess and want to re-process (re-normalized, re-bias, redo bad muscle removal), set to `legacy`
-5. **Run** `main_reproducePaper.m` in MATLAB, either whole or section by section.
-   Section 0 must run first. Figures and tables are written next to the
-   analysis results, and the last section copies each display element into
-   `<outputRoot>/PaperFigures/<Element>/` and `<outputRoot>/PaperTables/<Element>/`.
+4. **Run** `main_reproducePaper.m` in MATLAB, either whole or section by section.
+   Section 0 must run first. Each display element is saved in its own folder,
+   `<outputRoot>/<Element>/` (e.g. `results/Fig2a_Fig3a/`, `results/Table2/`),
+   by the section that makes it, so running a single section is enough to get
+   its element. The folder names are listed in the next table.
+   - `figureMode` (Section 0) chooses which figures are made:
+     - `'paper'` (default): only the display elements in the paper. The
+       sections each script needs are listed in
+       [Which parts of each script make the paper elements](#which-parts-of-each-script-make-the-paper-elements).
+     - `'all'`: also every exploratory and sensitivity comparison the
+       analysis scripts make (the legacy behavior). See
+       [What figureMode = 'all' adds](#what-figuremode--all-adds).
    - By default the code takes the published data that includes fitted regression coefficients of the EMG (from 1st stage model), and fitted 2nd stage linear mixed effect model from R with bootstrapped CI and permuted p-values. Then the code simply plots the results and generate the table in proper format.
-    - Run time estimate: 
+     - Run time: under ~30 min in total. Measured per section: Table 1 and
+       Table S4 < 1 min each, Fig 1b 2 min, Fig 1c 1 min, Figs 2a/3a/S8 7 min
+       (`figureMode = 'paper'`; 9 min with `'all'`), Figs 2–5/S1–S7 and
+       Tables 2, 3, S1–S3 15 min (measured with `'all'`; `'paper'` skips the
+       extra plots, so it is shorter). Results take ~0.2 GB.
    - The user can choose to re-fit the 1st stage EMG linear regression equation by setting 'doRecomputeBetas = true' and then run main_reproducePaper.m.
-     - Runtime hers is roughly ~xx and the required storage to save the data is ~
+     - It starts from the shipped file with bad muscles already removed
+       (`biasedData/groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat`).
+       Identifying the bad muscles (Step5_1) needs the raw group files, which
+       are available on request.
+     - Run time: the regression fit itself (Step6) takes ~22 min (11 min per age group)
+       and Step6 takes ~26 min in total. It writes a 1.4 GB regression file,
+       which is identical to the shipped one (tested: all 83 participant-sessions
+       match exactly).
+   - Setting 'doRecomputeRInput = true' rebuilds the tables fed to R from the regression file (Step10–13).
+     - Run time: ~20–30 min (Step10 1 min, Step11 2 min, Step12 (the baseline
+       comparator) 14–26 min, Step13 3 min). The regenerated tables match the
+       shipped ones.
    - Then user can also choose to re-fit the 2nd stage LME to estimate age and session effect from R by setting 'doRunR = true' and then run main_reproducePaper.m
      - The estimated R time here can be several hours because the main outcomes are estimated with 5000 bootstrap/permutation iterations in R.
+       On macOS with 7 cores each main outcome took 9–13 h (`emgnorm` 8.7 h,
+       `coef_lowvif_x1react` 11 h, `coef_lowvif_x2context` 12.7 h), i.e. ~1.5 days
+       for the `main` pass. On Windows R runs on one core, so expect several times longer.
+       The `highVIF` and `outlier` passes use 3 iterations and take minutes
+       (3 and 4 min on Windows).
+     - Quick check: running all three passes with 3 iterations (`--nboot=3`)
+       takes ~20–25 min on Windows (main pass 9–13 min). It reproduces the
+       observed effect sizes, betas and model tests of the shipped output (only
+       the bootstrap CIs and permutation p-values differ, as expected with 3
+       iterations).
 
 
 
@@ -73,29 +118,79 @@ The data are in a separate data repository (see [Data](#data)).
 
 ## Dictionary to see what code generates each display element and where is the output saved? 
 
-| Element | Section in `main_reproducePaper.m` | Script | Output file(s) (under `<outputRoot>/NormByTMFast/`) |
-|---|---|---|---|
-| Table 1 | Table 1 | `table1_demographics.m` | `../PaperTables/Table1/Table1_demographics.csv` |
-| Fig 1b | Figure 1b | `Step8_2_createRegExample` (raw-trace section) | `RmBiasTMBase/fitExample/fitExample_AUC06Pre*` |
-| Fig 1c | Figure 1c | `Step16_exploratory_compRegressorsBtwGroups` (Step 1.2) | `RmBiasTMBase/traceOverTime/regressionTerms/regressorBtwGrpStats/` |
-| Fig 2a, 3a | Figures 2a, 3a, S8 | `Step9_createRegNormAdaTimecourse` | `RmBiasTMBase/regbeta/react_context_lowvif/early142vsLast40TimeCourse_Adapt_wtStatsStrides_6_30/` |
-| Fig S8 | Figures 2a, 3a, S8 | `Step9_createRegNormAdaTimecourse` | `RmBiasTMBase/emgnorm/timecourse_adaptOnly/early142vsLast40TimeCourse_Adapt_wtStatsStrides_6_30/` |
-| Fig 2b, S1 | Figures 2b-c … | `Step15_mainAnalysis_2wayMixedAnova` | `anova_RmBiasTMBase_Adaptation6_30/regbeta/coef_lowvif_x1react/anova2wayMixed/rawdata_and_effSize_coef_lowvif_x1react.*` |
-| Fig 2c, 4a, 5a | 〃 | 〃 | `…/coef_lowvif_x1react/anova2wayMixed/effectsize_observed_and_boot_coef_lowvif_x1react.*` |
-| Fig S2 | 〃 | 〃 | `…/coef_lowvif_x1react/anova2wayMixed/followup_rawdata_and_effSize_and_tost_coef_lowvif_x1react_*` |
-| Fig 3b, S3 | 〃 | 〃 | `…/regbeta/coef_lowvif_x2context/anova2wayMixed/rawdata_and_effSize_coef_lowvif_x2context.*` |
-| Fig 3c, 4b, 5b | 〃 | 〃 | `…/coef_lowvif_x2context/anova2wayMixed/effectsize_observed_and_boot_coef_lowvif_x2context.*` |
-| Fig S4 | 〃 | 〃 | `…/coef_lowvif_x2context/anova2wayMixed/followup_rawdata_and_effSize_and_tost_coef_lowvif_x2context_*` |
-| Fig S5 | 〃 | 〃 | `…/emgnorm/anova2wayMixed/effectsize_observed_and_boot_emgnorm*` |
-| Fig S6 | 〃 | 〃 | `…/emgnorm/anova2wayMixed/rawdata_and_effSize_emgnorm*` |
-| Fig S7 | 〃 | 〃 | `…/regbeta/R2_lowvif/anova2wayMixed/` |
-| Table 2 | 〃 | 〃 | `…/coef_lowvif_x1react/ResultGeneratedData/anova2wayMixedResult_coef_lowvif_x1react_Unbiased.csv` |
-| Table 3 | 〃 | 〃 | `…/coef_lowvif_x2context/ResultGeneratedData/anova2wayMixedResult_coef_lowvif_x2context_Unbiased.csv` |
-| Table S1 | 〃 | 〃 | `specificy_pvalue_coef_lowvif_x{1react,2context}_Unbiased.csv`, also saved the same location as '*_fullPrecision' without rounding |
-| Table S2 | 〃 | 〃 | `…/emgnorm/ResultGeneratedData/anova2wayMixedResult_emgnorm_Unbiased.csv`, also saved the same location as '*_fullPrecision' without rounding |
-| Table S3 | 〃 | 〃 | `…/emgnorm/ResultGeneratedData/specificy_pvalue_emgnorm_Unbiased.csv`, also saved the same location as '*_fullPrecision' without rounding |
-| Outlier sensitivity (text) | `Step15_mainAnalysis_2wayMixedAnova` | file `Step15`, section "Step 3" (original vs outlier-removed data) | printed to the Step15 log |
-| Table S4 | Table S4 | `Step17_AuxVar_checkNumSampleNan` | `anova_RmBiasTMBase_Adaptation6_30/sampleSize/*.csv` , also saved the same location as '*_fullPrecision' without rounding|
+With `figureMode = 'paper'` (default) every element is saved in
+`<outputRoot>/<Folder>/` under its usual file name. With `figureMode = 'all'`
+the files are first written in the analysis tree (`<outputRoot>/NormByTMFast/…`)
+and the last section of `main_reproducePaper.m` copies them to the same folders.
+
+| Element | Section in `main_reproducePaper.m` | Script | Folder | File(s) |
+|---|---|---|---|---|
+| Table 1 | Table 1 | `table1_demographics.m` | `Table1/` | `Table1_demographics.csv` |
+| Fig 1b | Figure 1b | `Step8_2_createRegExample` (raw-trace section) | `Fig1b/` | `fitExample_AUC06Pre*` |
+| Fig 1c | Figure 1c | `Step16_exploratory_compRegressorsBtwGroups` (Step 1.2) | `Fig1c/` | `Heatmap_OA_YA.*` |
+| Fig 2a, 3a | Figures 2a, 3a, S8 | `Step9_createRegNormAdaTimecourse` | `Fig2a_Fig3a/` | `TimeCourse_Set1-4.*` (reactive and contextual betas, muscles in sets) |
+| Fig S8 | 〃 | 〃 | `FigS8/` | `TimeCourse_Set1-2.*` (EMG norm) |
+| Fig 2b, S1 | Figures 2b-c … | `Step15_mainAnalysis_2wayMixedAnova` | `Fig2b_FigS1/` | `rawdata_and_effSize_coef_lowvif_x1react.*` |
+| Fig 2c, 4a, 5a | 〃 | 〃 | `Fig2c_Fig4a_Fig5a/` | `effectsize_observed_and_boot_coef_lowvif_x1react.*` |
+| Fig S2 | 〃 | 〃 | `FigS2/` | `followup_rawdata_and_effSize_and_tost_coef_lowvif_x1react_*` |
+| Fig 3b, S3 | 〃 | 〃 | `Fig3b_FigS3/` | `rawdata_and_effSize_coef_lowvif_x2context.*` |
+| Fig 3c, 4b, 5b | 〃 | 〃 | `Fig3c_Fig4b_Fig5b/` | `effectsize_observed_and_boot_coef_lowvif_x2context.*` |
+| Fig S4 | 〃 | 〃 | `FigS4/` | `followup_rawdata_and_effSize_and_tost_coef_lowvif_x2context_*` |
+| Fig S5 | 〃 | 〃 | `FigS5/` | `effectsize_observed_and_boot_emgnorm*` |
+| Fig S6 | 〃 | 〃 | `FigS6/` | `rawdata_and_effSize_emgnorm*` |
+| Fig S7 | 〃 | 〃 | `FigS7/` | `rawdata_and_effSize_R2_lowvif.*`, `effectsize_observed_and_boot_R2_lowvif.*` |
+| Table 2 | 〃 | 〃 | `Table2/` | `anova2wayMixedResult_coef_lowvif_x1react_Unbiased.csv` |
+| Table 3 | 〃 | 〃 | `Table3/` | `anova2wayMixedResult_coef_lowvif_x2context_Unbiased.csv` |
+| Table S1 | 〃 | 〃 | `TableS1/` | `specificy_pvalue_coef_lowvif_x{1react,2context}_Unbiased.csv` |
+| Table S2 | 〃 | 〃 | `TableS2/` | `anova2wayMixedResult_emgnorm_Unbiased.csv` |
+| Table S3 | 〃 | 〃 | `TableS3/` | `specificy_pvalue_emgnorm_Unbiased.csv` |
+| Table S4 | Table S4 | `Step17_AuxVar_checkNumSampleNan` | `TableS4/` | `highVIFSubNum*.csv`, `nanVIFSubNum*.csv`, `totalRmvSubNum*.csv` |
+| Outlier sensitivity (text) | Figures 2b-c … | `Step15_mainAnalysis_2wayMixedAnova`, section "Step 3" (original vs outlier-removed data) | – | printed to the Step15 log |
+
+Each table is also saved without rounding as `*_fullPrecision.csv/.mat` in
+the same folder. The Step15 tables are also kept in the analysis tree
+(`<outputRoot>/NormByTMFast/anova_RmBiasTMBase_Adaptation6_30/<outcome>/ResultGeneratedData/`),
+where later steps read them.
+
+## Which parts of each script make the paper elements
+
+The scripts are in `+emgAnalysis/`. Section names are the `%%` cell titles in
+each file. With `figureMode = 'paper'` only the sections in the second column
+run; the third column runs only with `figureMode = 'all'`.
+
+| Script | Sections needed for the paper (element) | Runs only with `figureMode = 'all'` |
+|---|---|---|
+| `table1_demographics.m` (repo root) | whole file (Table 1) | – |
+| `Step6_createRegBetaAndPlotTimecourse` (only with `doRecomputeBetas`) | "Step0", "Step0.1", "Step1" (writes the regbeta file used by every element below) | "Step 1.3" time courses, "Step2" VIF figures, "Step 3" R² time courses, "Step 4" fit examples (quality control; they need conditions the Level 1 file does not keep) |
+| `Step8_2_createRegExample` | "Plot example with the raw … data (Figure 1b, right side)", "First do AUC06Pre fMG …", "save the figure" (Fig 1b) | "Get example of the regression fitting" (group-level fit examples; loads the regbeta file) |
+| `Step16_exploratory_compRegressorsBtwGroups` | "Step0", "Step1", "Step 1.2. Plot checkerboards with tests" (Fig 1c) | "Step2" (contextual vs baseline), "Step3" (are the Ys different) |
+| `Step9_createRegNormAdaTimecourse` | "Step1" (Fig S8) and "Step2", "Step2.2" (Figs 2a, 3a): the time-course-only figures `TimeCourse_Set*` | the per-muscle early-vs-late summary figures with statistics (`plotMuscleAdaptationSummary`), in "Step1" and "Step2.2" |
+| `Step15_mainAnalysis_2wayMixedAnova` | "Step0"; "Section 1. EMGNorm" (Figs S5, S6; Tables S2, S3); "Section 2. Regression betas" (Figs 2b–c, 3b–c, 4, 5, S1–S4, S7; Tables 2, 3, S1); "Step 3" (outlier sensitivity, text) | In "Section 1", the "Step 1.4" follow-up plot; "Step1.5" (EMG norm, outlier removed); in "Section 2", the pooled all-muscle model plots (`allMs`), the R² follow-up plot; "Step 2.2" (betas, outlier removed); the beta bar charts (`betas_observed_and_boot_*`) of every outcome |
+| `Step17_AuxVar_checkNumSampleNan` | "Step 0", "Step1" (Table S4) | – |
+| `+io/collectPaperOutputs` | – (not needed: each section saves its element in `<outputRoot>/<Element>/`) | whole file (copies every element from the analysis tree to `<outputRoot>/<Element>/`) |
+
+## What figureMode = 'all' adds
+
+These outputs are for authors and legacy users. None of them is in the paper.
+They are written in the analysis tree (paths under `<outputRoot>/NormByTMFast/`).
+
+| Script | Output | What it shows |
+|---|---|---|
+| `Step6_createRegBetaAndPlotTimecourse` | `RmBiasTMBase/regbeta/<outcome>/timecourse/`, VIF and R² figures, `RmBiasTMBase/fitExample/` (AUC02) | Quality control of the stage 1 fit. Needs the full group file (by request, Level 0), not the shipped Level 1 file |
+| `Step8_2_createRegExample` | `RmBiasTMBase/fitExample/` (group-level panels, with and without heatmaps; `fitExample_AUC06Post*`) | Regression fit examples for whole groups and more muscles, from the regbeta file; the AUC06 example for the Post session |
+| `Step9_createRegNormAdaTimecourse` | `RmBiasTMBase/{regbeta/react_context_lowvif,emgnorm/timecourse_adaptOnly}/early142vsLast40TimeCourse_Adapt_wtStatsStrides_6_30/<muscle>.*`, `Data/*_pvalues.mat` | Per muscle: time course plus early-vs-late box plots with within- and between-group tests |
+| `Step16_exploratory_compRegressorsBtwGroups` | `RmBiasTMBase/traceOverTime/regressionTerms/contextVsBaseWithinGrpStats/` | Checkerboards: is the contextual regressor different from baseline (0), per group |
+| 〃 | `RmBiasTMBase/traceOverTime/regressionTerms/Ys/` | Checkerboards of the EMG (y) between groups within a session, and between sessions within a group |
+| `Step15_mainAnalysis_2wayMixedAnova` | `anova_…/emgnorm/anova2wayMixed/followup_rawdata_and_effSize_and_tost_emgnorm_*` | Follow-up (specificity vs baseline) plots for the EMG norm |
+| 〃 | `anova_…/regbeta/R2_lowvif/anova2wayMixed/followup_*` | Follow-up plots for R² |
+| 〃 | `anova_…/emgnorm_outlierRmd/`, `anova_…/regbeta/coef_lowvif_x{1react,2context}_outlierRmd/` (`anova2wayMixed/` figures and `ResultGeneratedData/anova2wayMixedResult_*` tables) | The same plots and tables as the main outcomes, after outlier removal (observed CIs; the numbers compared in the text come from "Step 3", which runs in both modes) |
+| 〃 | `…/anova2wayMixed/betas_observed_and_boot_*`, `beta_observed_and_boot_emgnorm_avgNormBothLegs*` | Model betas (instead of effect sizes) with CIs, for every outcome |
+| 〃 | `anova_…/regbeta/<outcome>/anova2wayMixed/*_allMs*`, and the pooled panel of the follow-ups (`followup_…_perM0`) | Results of the pooled model over all muscles (muscle as a random effect) |
+
+Two kinds of outputs are made in both modes even though they are not display
+elements: the `ResultGeneratedData/*_DataTableStructInPlot.mat` data behind
+each figure, and the stage-2 assumption check tables
+(`anova2wayMixed/stage2AssumptionChecks/`).
 
 
 
@@ -106,10 +201,12 @@ The data repository mirrors the analysis folder tree. Point `dataRoot` at
 its root; the folder name does not matter.
 
 ```
-<dataRoot>/
+<dataRoot>/                                                    (6.4 GB in total)
 ├── NormByTMFast/
+│   ├── biasedData/
+│   │   └── groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat   [recompute the betas (Step6)]  (1.4 GB)
 │   ├── RmBiasTMBase/
-│   │   └── groupAdaptData_normedBy_TMFast_RmdBadMsBy_threeSD_BiasedAndUnbiased_TMBase_regbeta.mat   [Fig 1c, 2a, 3a, S8; recompute R inputs]  (8.3 GB)
+│   │   └── groupAdaptData_normedBy_TMFast_RmdBadMsBy_threeSD_BiasedAndUnbiased_TMBase_regbeta.mat   [Fig 1c, 2a, 3a, S8; recompute R inputs]  (2.0 GB)
 │   ├── anova_RmBiasTMBase_Adaptation6_30/                    [Figs 2–5, S1–S7; Tables 2, 3, S1–S4]
 │   │   ├── emgnorm/ResultGeneratedData/{Data_*.mat|csv, RInput/, ROutput/}
 │   │   ├── emgnorm_outlierRmd/ResultGeneratedData/{…}
@@ -119,7 +216,8 @@ its root; the folder name does not matter.
 │   └── RefBaseForSensisitivity/anova_RmBiasTMBase_RefBase-44_-5/      [specificity follow-ups]
 │       ├── emgnorm/ResultGeneratedData/{Data_*, RInput/}
 │       └── regbeta/{coef_lowvif_x1react, coef_lowvif_x2context, R2_lowvif}/ResultGeneratedData/{Data_*, RInput/}
-├── AUC06/V01/AUC06V01.mat, AUC06/V03/AUC06V03.mat            [Fig 1b]
+│   (anova_* and RefBaseForSensisitivity: 1,753 small tables, 39 MB in total)
+├── AUC06/V01/AUC06V01.mat, AUC06/V03/AUC06V03.mat            [Fig 1b]  (3.1 GB)
 ├── Demographics/demographics.mat                             [Table 1]
 └── ParamsForGroupPlot/                                       [recompute only]
     ├── YA/{V01,V02,V03}/GroupV0x_Reduced_emg_kin_noDatlog.mat
@@ -163,7 +261,7 @@ data already in the workspace and remove the bias in place.
 
 ---
 <details open>
-<summary>  If you want to refit the stage 1 and stage 2 model: </summary>
+<summary><h2>If you want to refit the stage 1 and stage 2 model</h2></summary>
 
 The data repository ships the final results that are ready for plotting as well as pre-processed EMG to refit the 2 stage models.
 The default main_reproducePaper.m does not refit any regression. 
@@ -230,10 +328,10 @@ The pre-processed EMG group files come from:
 If you are interested in access the data without any processing or data that includes other conditions not published in this study, contact the authors. 
 These additional steps are included for transparency and only works when `layout` is `legacy` (for authorized users with raw data aceess).
 
-</detail>
+</details>
 
 <details open>
-<summary>  Repository layout </summary>
+<summary><h2>Repository layout</h2></summary>
 
 
 ```
@@ -242,7 +340,7 @@ table1_demographics.m      Table 1
 setup_paths.m              adds the repo + labTools to the path
 config/paths.template.json copy to config/paths.json
 +emgAnalysis/              analysis steps (StepN_*.m) and helper classes
-  +io/                     all path handling (getPaths, runStep, syncForR, ...)
+  +io/                     path handling and run settings (getPaths, runStep, runConfig, paperOnly, syncForR, ...)
   RCode/                   R statistics (Step14 + pipeline files)
 +utils/                    shared helpers (subject IDs, plotting, t-tests)
 setupDataPath.m            legacy lab-server path helper (upstream steps only)
@@ -254,5 +352,5 @@ original analysis (e.g. `+emgAnalysis/obsolete/`, Steps 3, 4, 7, 18, 19).
 These are listed in `docs/TODO_subtask3_unusedCode.md` and are not needed to
 reproduce the paper.
 
-</detail>
+</details>
 

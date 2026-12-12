@@ -1,6 +1,10 @@
-# Liuetal-2026-AgingPracticeEMG
+# Analysis code for: Aging limits the reduction of reactive muscle activity to perturbations but spares the retrieval of context-specific patterns with practice
+### Shuqi Liu, Andrea M Weinstein, Gelsy Torres-Oviedo, 2026
+### Paper: [https://www.biorxiv.org/content/10.64898/2026.11.11.766012v1](https://www.biorxiv.org/content/10.64898/2026.11.11.766012v1)
+### Data: [https://doi.org/10.5281/zenodo.24955355](https://doi.org/10.5281/zenodo.24955355)
 
-Analysis code for Liu et al. (2026): muscle activity (EMG) during split-belt
+This repository contains the code to reproduce all display elements shown in the paper.
+Briefly, we analyzed muscle activity (EMG) during split-belt
 walking adaptation in younger (YA, n = 21) and older adults (OA, n = 21),
 before and after practice. Each participant's EMG response is decomposed per
 stride into a **reactive** component (x1, regressor = early-adaptation
@@ -13,7 +17,6 @@ This repository contains:
 - the MATLAB code (`+emgAnalysis`, `+utils`) and R code (`+emgAnalysis/RCode`);
 - one entry point, `main_reproducePaper.m`, with one section per figure or table.
 
-The data are in a separate data repository (see [Data](#data)).
 
 
 
@@ -70,9 +73,7 @@ The data are in a separate data repository (see [Data](#data)).
    - `layout` by default use `portable`, unless you are an authorized user with server and raw data acess and want to re-process (re-normalized, re-bias, redo bad muscle removal), set to `legacy`
 4. **Run** `main_reproducePaper.m` in MATLAB, either whole or section by section.
    Section 0 must run first. Each display element is saved in its own folder,
-   `<outputRoot>/<Element>/` (e.g. `results/Fig2a_Fig3a/`, `results/Table2/`),
-   by the section that makes it, so running a single section is enough to get
-   its element. The folder names are listed in the next table.
+   `<outputRoot>/<Element>/` (e.g. `results/Fig2a_Fig3a/`, `results/Table2/`).
    - `figureMode` (Section 0) chooses which figures are made:
      - `'paper'` (default): only the display elements in the paper. The
        sections each script needs are listed in
@@ -89,34 +90,25 @@ The data are in a separate data repository (see [Data](#data)).
      because the shipped regbeta file does not contain these parameters.
    - By default the code takes the published data that includes fitted regression coefficients of the EMG (from 1st stage model), and fitted 2nd stage linear mixed effect model from R with bootstrapped CI and permuted p-values. Then the code simply plots the results and generate the table in proper format.
      - Run time: ~12 min in total with `figureMode = 'paper'` (~30 min with
-       `'all'`). Measured per section (`'paper'`): Table 1 and Table S4
-       < 1 min each, Fig 1b 1.4 min, Fig 1c 0.6 min, Figs 2a/3a/S8 2.3 min,
-       Figs 2–5/S1–S7 and Tables 2, 3, S1–S3 7.6 min. Results take ~0.2 GB.
+       `'all'`). Results take ~0.2 GB.
    - The user can choose to re-fit the 1st stage EMG linear regression equation by setting 'doRecomputeBetas = true' and then run main_reproducePaper.m.
      - It starts from the shipped file with bad muscles already removed
        (`biasedData/groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat`).
        Identifying the bad muscles (Step5_1) needs the raw group files, which
        are available on request.
      - Run time: the regression fit itself (Step6) takes ~22 min (11 min per age group)
-       and Step6 takes ~26 min in total. It writes a 1.4 GB regression file,
-       which is identical to the shipped one (tested: all 83 participant-sessions
-       match exactly).
-   - Setting 'doRecomputeRInput = true' rebuilds the tables fed to R from the regression file (Step10–13).
-     - Run time: ~20–30 min (Step10 1 min, Step11 2 min, Step12 (the baseline
-       comparator) 14–26 min, Step13 3 min). The regenerated tables match the
-       shipped ones.
+       and Step6 takes ~26 min in total. It writes a 1.4 GB regression file.
    - Then user can also choose to re-fit the 2nd stage LME to estimate age and session effect from R by setting 'doRunR = true' and then run main_reproducePaper.m
-     - The estimated R time here can be several hours because the main outcomes are estimated with 5000 bootstrap/permutation iterations in R.
+     - First recreate the R input table from matlab data, by setting 'doRecomputeRInput = true' (Step10–13).
+       - Run time: ~20–30 min (Step10 1 min, Step11 2 min, Step12 (the baseline
+       comparator) 14–26 min, Step13 3 min). 
+     - Then proceed to run R (Step14)
+       - estimated R time here can be several hours because the main outcomes are estimated with 5000 bootstrap/permutation iterations in R.
        On macOS with 7 cores each main outcome took 9–13 h (`emgnorm` 8.7 h,
        `coef_lowvif_x1react` 11 h, `coef_lowvif_x2context` 12.7 h), i.e. ~1.5 days
        for the `main` pass. On Windows R runs on one core, so expect several times longer.
        The `highVIF` and `outlier` passes use 3 iterations and take minutes
        (3 and 4 min on Windows).
-     - Quick check: running all three passes with 3 iterations (`--nboot=3`)
-       takes ~20–25 min on Windows (main pass 9–13 min). It reproduces the
-       observed effect sizes, betas and model tests of the shipped output (only
-       the bootstrap CIs and permutation p-values differ, as expected with 3
-       iterations).
 
 
 
@@ -145,11 +137,11 @@ and the last section of `main_reproducePaper.m` copies them to the same folders.
 | Fig S5 | 〃 | 〃 | `FigS5/` | `effectsize_observed_and_boot_emgnorm*` |
 | Fig S6 | 〃 | 〃 | `FigS6/` | `rawdata_and_effSize_emgnorm*` |
 | Fig S7 | 〃 | 〃 | `FigS7/` | `rawdata_and_effSize_R2_lowvif.*`, `effectsize_observed_and_boot_R2_lowvif.*` |
-| Table 2 | 〃 | 〃 | `Table2/` | `anova2wayMixedResult_coef_lowvif_x1react_Unbiased.csv` |
-| Table 3 | 〃 | 〃 | `Table3/` | `anova2wayMixedResult_coef_lowvif_x2context_Unbiased.csv` |
-| Table S1 | 〃 | 〃 | `TableS1/` | `specificy_pvalue_coef_lowvif_x{1react,2context}_Unbiased.csv` |
-| Table S2 | 〃 | 〃 | `TableS2/` | `anova2wayMixedResult_emgnorm_Unbiased.csv` |
-| Table S3 | 〃 | 〃 | `TableS3/` | `specificy_pvalue_emgnorm_Unbiased.csv` |
+| Table 2 | 〃 | 〃 | `Table2/` | `anova2wayMixedResult_coef_lowvif_x1react_Unbiased.csv` in display format (rounded) and `anova2wayMixedResult_coef_lowvif_x1react_Unbiased_fullPrecision.csv` (without rounding)|
+| Table 3 | 〃 | 〃 | `Table3/` | `anova2wayMixedResult_coef_lowvif_x2context_Unbiased.csv` in display format (rounded) and `anova2wayMixedResult_coef_lowvif_x2context_Unbiased_fullPrecision.csv` (without rounding)|
+| Table S1 | 〃 | 〃 | `TableS1/` | `specificy_pvalue_coef_lowvif_x{1react,2context}_Unbiased.csv` in display format (rounded) and `specificy_pvalue_coef_lowvif_x{1react,2context}_Unbiased_fullPrecision.csv` (without rounding)|
+| Table S2 | 〃 | 〃 | `TableS2/` | `anova2wayMixedResult_emgnorm_Unbiased.csv`  in display format (rounded) and `anova2wayMixedResult_emgnorm_Unbiased_fullPrecision.csv` (without rounding)|
+| Table S3 | 〃 | 〃 | `TableS3/` | `specificy_pvalue_emgnorm_Unbiased.csv` in display format (rounded) and `specificy_pvalue_emgnorm_Unbiased_fullPrecision.csv` (without rounding) |
 | Table S4 | Table S4 | `Step17_AuxVar_checkNumSampleNan` | `TableS4/` | `highVIFSubNum*.csv`, `nanVIFSubNum*.csv`, `totalRmvSubNum*.csv` |
 | Outlier sensitivity (text) | Figures 2b-c … | `Step15_mainAnalysis_2wayMixedAnova`, section "Step 3" (original vs outlier-removed data) | – | printed to the Step15 log |
 
@@ -158,53 +150,14 @@ the same folder. The Step15 tables are also kept in the analysis tree
 (`<outputRoot>/NormByTMFast/anova_RmBiasTMBase_Adaptation6_30/<outcome>/ResultGeneratedData/`),
 where later steps read them.
 
-## Which parts of each script make the paper elements
-
-The scripts are in `+emgAnalysis/`. Section names are the `%%` cell titles in
-each file. With `figureMode = 'paper'` only the sections in the second column
-run; the third column runs only with `figureMode = 'all'`.
-
-| Script | Sections needed for the paper (element) | Runs only with `figureMode = 'all'` |
-|---|---|---|
-| `table1_demographics.m` (repo root) | whole file (Table 1) | – |
-| `Step6_createRegBetaAndPlotTimecourse` (only with `doRecomputeBetas`) | "Step0", "Step0.1", "Step1" (writes the regbeta file used by every element below) | "Step 1.3" time courses, "Step2" VIF figures, "Step 3" R² time courses, "Step 4" fit examples (quality control; they need conditions the Level 1 file does not keep) |
-| `Step8_2_createRegExample` | "Plot example with the raw … data (Figure 1b, right side)", "First do AUC06Pre fMG …", "save the figure" (Fig 1b) | "Get example of the regression fitting" (group-level fit examples; loads the regbeta file) |
-| `Step16_exploratory_compRegressorsBtwGroups` | "Step0", "Step1", "Step 1.2. Plot checkerboards with tests" (Fig 1c) | "Step2" (contextual vs baseline), "Step3" (are the Ys different) |
-| `Step9_createRegNormAdaTimecourse` | "Step1" (Fig S8) and "Step2", "Step2.2" (Figs 2a, 3a): the time-course-only figures `TimeCourse_Set*` | the per-muscle early-vs-late summary figures with statistics (`plotMuscleAdaptationSummary`), in "Step1" and "Step2.2" |
-| `Step15_mainAnalysis_2wayMixedAnova` | "Step0"; "Section 1. EMGNorm" (Figs S5, S6; Tables S2, S3); "Section 2. Regression betas" (Figs 2b–c, 3b–c, 4, 5, S1–S4, S7; Tables 2, 3, S1); "Step 3" (outlier sensitivity, text) | In "Section 1", the "Step 1.4" follow-up plot; "Step1.5" (EMG norm, outlier removed); in "Section 2", the pooled all-muscle model plots (`allMs`), the R² follow-up plot; "Step 2.2" (betas, outlier removed); the beta bar charts (`betas_observed_and_boot_*`) of every outcome |
-| `Step17_AuxVar_checkNumSampleNan` | "Step 0", "Step1" (Table S4) | – |
-| `+io/collectPaperOutputs` | – (not needed: each section saves its element in `<outputRoot>/<Element>/`) | whole file (copies every element from the analysis tree to `<outputRoot>/<Element>/`) |
-
-## What figureMode = 'all' adds
-
-These outputs are for authors and legacy users. None of them is in the paper.
-They are written in the analysis tree (paths under `<outputRoot>/NormByTMFast/`).
-
-| Script | Output | What it shows |
-|---|---|---|
-| `Step6_createRegBetaAndPlotTimecourse` | `RmBiasTMBase/regbeta/<outcome>/timecourse/`, VIF and R² figures, `RmBiasTMBase/fitExample/` (AUC02) | Quality control of the stage 1 fit. Needs the full group file (by request, Level 0), not the shipped Level 1 file |
-| `Step8_2_createRegExample` | `RmBiasTMBase/fitExample/` (group-level panels, with and without heatmaps; `fitExample_AUC06Post*`) | Regression fit examples for whole groups and more muscles, from the regbeta file; the AUC06 example for the Post session |
-| `Step9_createRegNormAdaTimecourse` | `RmBiasTMBase/{regbeta/react_context_lowvif,emgnorm/timecourse_adaptOnly}/early142vsLast40TimeCourse_Adapt_wtStatsStrides_6_30/<muscle>.*`, `Data/*_pvalues.mat` | Per muscle: time course plus early-vs-late box plots with within- and between-group tests |
-| `Step16_exploratory_compRegressorsBtwGroups` | `RmBiasTMBase/traceOverTime/regressionTerms/contextVsBaseWithinGrpStats/` | Checkerboards: is the contextual regressor different from baseline (0), per group |
-| 〃 | `RmBiasTMBase/traceOverTime/regressionTerms/Ys/` | Checkerboards of the EMG (y) between groups within a session, and between sessions within a group |
-| `Step15_mainAnalysis_2wayMixedAnova` | `anova_…/emgnorm/anova2wayMixed/followup_rawdata_and_effSize_and_tost_emgnorm_*` | Follow-up (specificity vs baseline) plots for the EMG norm |
-| 〃 | `anova_…/regbeta/R2_lowvif/anova2wayMixed/followup_*` | Follow-up plots for R² |
-| 〃 | `anova_…/emgnorm_outlierRmd/`, `anova_…/regbeta/coef_lowvif_x{1react,2context}_outlierRmd/` (`anova2wayMixed/` figures and `ResultGeneratedData/anova2wayMixedResult_*` tables) | The same plots and tables as the main outcomes, after outlier removal (observed CIs; the numbers compared in the text come from "Step 3", which runs in both modes) |
-| 〃 | `…/anova2wayMixed/betas_observed_and_boot_*`, `beta_observed_and_boot_emgnorm_avgNormBothLegs*` | Model betas (instead of effect sizes) with CIs, for every outcome |
-| 〃 | `anova_…/regbeta/<outcome>/anova2wayMixed/*_allMs*`, and the pooled panel of the follow-ups (`followup_…_perM0`) | Results of the pooled model over all muscles (muscle as a random effect) |
-
-Two kinds of outputs are made in both modes even though they are not display
-elements: the `ResultGeneratedData/*_DataTableStructInPlot.mat` data behind
-each figure, and the stage-2 assumption check tables
-(`anova2wayMixed/stage2AssumptionChecks/`).
-
 
 
 
 ## Data
 
-The data repository mirrors the analysis folder tree. Point `dataRoot` at
-its root; the folder name does not matter.
+The data can be downloaded from: [https://doi.org/10.5281/zenodo.24955355](https://doi.org/10.5281/zenodo.24955355)
+Download the data at desired location and set the `dataRoot` at the root location (see below)
+The downloaded data will follow the following structure:
 
 ```
 <dataRoot>/                                                    (6.4 GB in total)
@@ -265,8 +218,59 @@ main file runs every script through `emgAnalysis.io.runStep`, which gives
 each script a clean workspace. This matters because some scripts reuse
 data already in the workspace and remove the bias in place.
 
+
+<details>
+<summary><h2> Running the figureMode = 'all' </h2></summary>
+
+
+## Which parts of each script make the paper elements
+
+The scripts are in `+emgAnalysis/`. Section names are the `%%` cell titles in
+each file. With `figureMode = 'paper'` only the sections in the second column
+run; the third column runs only with `figureMode = 'all'`.
+
+| Script | Sections needed for the paper (element) | Runs only with `figureMode = 'all'` |
+|---|---|---|
+| `table1_demographics.m` (repo root) | whole file (Table 1) | – |
+| `Step6_createRegBetaAndPlotTimecourse` (only with `doRecomputeBetas`) | "Step0", "Step0.1", "Step1" (writes the regbeta file used by every element below) | "Step 1.3" time courses, "Step2" VIF figures, "Step 3" R² time courses, "Step 4" fit examples (quality control; they need conditions the Level 1 file does not keep) |
+| `Step8_2_createRegExample` | "Plot example with the raw … data (Figure 1b, right side)", "First do AUC06Pre fMG …", "save the figure" (Fig 1b) | "Get example of the regression fitting" (group-level fit examples; loads the regbeta file) |
+| `Step16_exploratory_compRegressorsBtwGroups` | "Step0", "Step1", "Step 1.2. Plot checkerboards with tests" (Fig 1c) | "Step2" (contextual vs baseline), "Step3" (are the Ys different) |
+| `Step9_createRegNormAdaTimecourse` | "Step1" (Fig S8) and "Step2", "Step2.2" (Figs 2a, 3a): the time-course-only figures `TimeCourse_Set*` | the per-muscle early-vs-late summary figures with statistics (`plotMuscleAdaptationSummary`), in "Step1" and "Step2.2" |
+| `Step15_mainAnalysis_2wayMixedAnova` | "Step0"; "Section 1. EMGNorm" (Figs S5, S6; Tables S2, S3); "Section 2. Regression betas" (Figs 2b–c, 3b–c, 4, 5, S1–S4, S7; Tables 2, 3, S1); "Step 3" (outlier sensitivity, text) | In "Section 1", the "Step 1.4" follow-up plot; "Step1.5" (EMG norm, outlier removed); in "Section 2", the pooled all-muscle model plots (`allMs`), the R² follow-up plot; "Step 2.2" (betas, outlier removed); the beta bar charts (`betas_observed_and_boot_*`) of every outcome |
+| `Step17_AuxVar_checkNumSampleNan` | "Step 0", "Step1" (Table S4) | – |
+| `+io/collectPaperOutputs` | – (not needed: each section saves its element in `<outputRoot>/<Element>/`) | whole file (copies every element from the analysis tree to `<outputRoot>/<Element>/`) |
+
+## What figureMode = 'all' adds
+
+These outputs are for authors and legacy users. None of them is in the paper.
+They are written in the analysis tree (paths under `<outputRoot>/NormByTMFast/`).
+
+| Script | Output | What it shows |
+|---|---|---|
+| `Step6_createRegBetaAndPlotTimecourse` | `RmBiasTMBase/regbeta/<outcome>/timecourse/`, VIF and R² figures, `RmBiasTMBase/fitExample/` (AUC02) | Quality control of the stage 1 fit. Needs the full group file (by request, Level 0), not the shipped Level 1 file |
+| `Step8_2_createRegExample` | `RmBiasTMBase/fitExample/` (group-level panels, with and without heatmaps; `fitExample_AUC06Post*`) | Regression fit examples for whole groups and more muscles, from the regbeta file; the AUC06 example for the Post session |
+| `Step9_createRegNormAdaTimecourse` | `RmBiasTMBase/{regbeta/react_context_lowvif,emgnorm/timecourse_adaptOnly}/early142vsLast40TimeCourse_Adapt_wtStatsStrides_6_30/<muscle>.*`, `Data/*_pvalues.mat` | Per muscle: time course plus early-vs-late box plots with within- and between-group tests |
+| `Step16_exploratory_compRegressorsBtwGroups` | `RmBiasTMBase/traceOverTime/regressionTerms/contextVsBaseWithinGrpStats/` | Checkerboards: is the contextual regressor different from baseline (0), per group |
+| 〃 | `RmBiasTMBase/traceOverTime/regressionTerms/Ys/` | Checkerboards of the EMG (y) between groups within a session, and between sessions within a group |
+| `Step15_mainAnalysis_2wayMixedAnova` | `anova_…/emgnorm/anova2wayMixed/followup_rawdata_and_effSize_and_tost_emgnorm_*` | Follow-up (specificity vs baseline) plots for the EMG norm |
+| 〃 | `anova_…/regbeta/R2_lowvif/anova2wayMixed/followup_*` | Follow-up plots for R² |
+| 〃 | `anova_…/emgnorm_outlierRmd/`, `anova_…/regbeta/coef_lowvif_x{1react,2context}_outlierRmd/` (`anova2wayMixed/` figures and `ResultGeneratedData/anova2wayMixedResult_*` tables) | The same plots and tables as the main outcomes, after outlier removal (observed CIs; the numbers compared in the text come from "Step 3", which runs in both modes) |
+| 〃 | `…/anova2wayMixed/betas_observed_and_boot_*`, `beta_observed_and_boot_emgnorm_avgNormBothLegs*` | Model betas (instead of effect sizes) with CIs, for every outcome |
+| 〃 | `anova_…/regbeta/<outcome>/anova2wayMixed/*_allMs*`, and the pooled panel of the follow-ups (`followup_…_perM0`) | Results of the pooled model over all muscles (muscle as a random effect) |
+
+Two kinds of outputs are made in both modes even though they are not display
+elements: the `ResultGeneratedData/*_DataTableStructInPlot.mat` data behind
+each figure, and the stage-2 assumption check tables
+(`anova2wayMixed/stage2AssumptionChecks/`).
+
+</details>
+
+
+
+
+
 ---
-<details open>
+<details>
 <summary><h2>If you want to refit the stage 1 and stage 2 model</h2></summary>
 
 The data repository ships the final results that are ready for plotting as well as pre-processed EMG to refit the 2 stage models.
@@ -336,7 +340,7 @@ These additional steps are included for transparency and only works when `layout
 
 </details>
 
-<details open>
+<details>
 <summary><h2>Repository layout</h2></summary>
 
 

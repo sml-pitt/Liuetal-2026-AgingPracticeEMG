@@ -178,7 +178,7 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
             saveas(f(1),[esSaveDir 'effectsize_observed_and_boot_' dataName])
             delete(findall(gcf, 'Type', 'Legend'));
             saveas(f(1),[esSaveDir 'effectsize_observed_and_boot_' dataName '.png'])
-            saveas(f(1),[esSaveDir 'effectsize_observed_and_boot_' dataName '.epsc'])
+            saveas(f(1),[esSaveDir 'effectsize_observed_and_boot_' dataName],'epsc')
         end
 
         %plot the betas with CI too to better understand the ES.
@@ -196,7 +196,7 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
                 saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName])
                 delete(findall(gcf, 'Type', 'Legend'));
                 saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '.png'])
-                saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '.epsc'])
+                saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName],'epsc')
             end
         end
         
@@ -226,7 +226,7 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
             saveas(f(3),[rawSaveDir 'rawdata_and_effSize_' dataName])
             delete(findall(gcf, 'Type', 'Legend'));
             saveas(f(3),[rawSaveDir 'rawdata_and_effSize_' dataName '.png'])
-            saveas(f(3),[rawSaveDir 'rawdata_and_effSize_' dataName '.epsc'])
+            saveas(f(3),[rawSaveDir 'rawdata_and_effSize_' dataName],'epsc')
         end
     end
 
@@ -270,7 +270,7 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
             saveas(f(3),[esSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName])
             delete(findall(gcf, 'Type', 'Legend'));
             saveas(f(3),[esSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName '.png'])
-            saveas(f(3),[esSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName '.epsc'])
+            saveas(f(3),[esSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName],'epsc')
         end
 
         %plot the betas with CI too to better understand the ES.
@@ -288,7 +288,7 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
                 saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName])
                 delete(findall(gcf, 'Type', 'Legend'));
                 saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName '.png'])
-                saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName '.epsc'])
+                saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName],'epsc')
             end
         end
 
@@ -320,7 +320,7 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
             saveas(f(5),[rawSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName])
             delete(findall(gcf, 'Type', 'Legend'));
             saveas(f(5),[rawSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName '.png'])
-            saveas(f(5),[rawSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName '.epsc'])
+            saveas(f(5),[rawSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName],'epsc')
         end
     end
     

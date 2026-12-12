@@ -74,20 +74,6 @@ This repository contains:
 4. **Run** `main_reproducePaper.m` in MATLAB, either whole or section by section.
    Section 0 must run first. Each display element is saved in its own folder,
    `<outputRoot>/<Element>/` (e.g. `results/Fig2a_Fig3a/`, `results/Table2/`).
-   - `figureMode` (Section 0) chooses which figures are made:
-     - `'paper'` (default): only the display elements in the paper. The
-       sections each script needs are listed in
-       [Which parts of each script make the paper elements](#which-parts-of-each-script-make-the-paper-elements).
-     - `'all'`: also every exploratory and sensitivity comparison the
-       analysis scripts make (the legacy behavior). See
-       [What figureMode = 'all' adds](#what-figuremode--all-adds).
-   - `exploratoryRegParams` (Section 0, default `false`): also compute the
-     exploratory regression parameters (x1-/x2-only fits, F-tests, partial
-     correlations, ...) in Step6 and tabulate them in Step11/Step12. None is
-     in the paper. Step6, Step11 and Step12 all read this one setting
-     (`emgAnalysis.io.exploratoryRegParams()`), so they always agree. It is
-     forced to `false` with `figureMode = 'paper'` or the `portable` layout,
-     because the shipped regbeta file does not contain these parameters.
    - By default the code takes the published data that includes fitted regression coefficients of the EMG (from 1st stage model), and fitted 2nd stage linear mixed effect model from R with bootstrapped CI and permuted p-values. Then the code simply plots the results and generate the table in proper format.
      - Run time: ~12 min in total with `figureMode = 'paper'` (~30 min with
        `'all'`). Results take ~0.2 GB.
@@ -98,7 +84,7 @@ This repository contains:
        are available on request.
      - Run time: the regression fit itself (Step6) takes ~22 min (11 min per age group)
        and Step6 takes ~26 min in total. It writes a 1.4 GB regression file.
-   - Then user can also choose to re-fit the 2nd stage LME to estimate age and session effect from R by setting 'doRunR = true' and then run main_reproducePaper.m
+   - The user can also choose to re-fit the 2nd stage LME to estimate age and session effect from R by setting 'doRunR = true' and then run main_reproducePaper.m
      - First recreate the R input table from matlab data, by setting 'doRecomputeRInput = true' (Step10–13).
        - Run time: ~20–30 min (Step10 1 min, Step11 2 min, Step12 (the baseline
        comparator) 14–26 min, Step13 3 min). 
@@ -109,6 +95,25 @@ This repository contains:
        for the `main` pass. On Windows R runs on one core, so expect several times longer.
        The `highVIF` and `outlier` passes use 3 iterations and take minutes
        (3 and 4 min on Windows).
+   - <details><summary>OPTIONAL, Section0 Parameters to set:</summary>
+     
+     - `figureMode` (Section 0) chooses which figures are made.
+     
+     - `'paper'` (default): only the display elements in the paper. The
+       sections each script needs are listed in
+       [Which parts of each script make the paper elements](#which-parts-of-each-script-make-the-paper-elements).
+       
+     - 'all'`: also every exploratory and sensitivity comparison the
+       analysis scripts make (the legacy behavior). See
+       [What figureMode = 'all' adds](#what-figuremode--all-adds).
+     - `exploratoryRegParams` (Section 0, default `false`): also compute the
+     exploratory regression parameters (x1-/x2-only fits, F-tests, partial
+     correlations, ...) in Step6 and tabulate them in Step11/Step12. None is
+     in the paper. Step6, Step11 and Step12 all read this one setting
+     (`emgAnalysis.io.exploratoryRegParams()`), so they always agree. It is
+     forced to `false` with `figureMode = 'paper'` or the `portable` layout,
+     because the shipped regbeta file does not contain these parameters.
+     </details>
 
 
 
@@ -205,18 +210,13 @@ All file locations go through `+emgAnalysis/+io`. `getPaths` reads
 | `rLocalMirror` | legacy: local folder R works in (default `~/Downloads/EMGV5local`) |
 
 In the **legacy** layout the code reads and writes the lab server tree in
-place, exactly as before the refactor. R could not read reliably from the
-server, so it works on a local mirror instead:
+place. R could not read reliably from the
+server, so it works on a local mirror instead. 
+The legacy mode `main_reproducePaper.m` makes both of the following copies automatically.:
 - `emgAnalysis.io.syncForR('push')` copies the `RInput/` folders to the mirror;
 - `emgAnalysis.io.syncForR('pull', outcomes)` copies `ROutput/` back. Any
   existing server `ROutput/` is first renamed to `ROutput_backup_<time>`.
 
-`main_reproducePaper.m` makes both copies automatically.
-
-Each step script can still be run on its own (open it and press Run). The
-main file runs every script through `emgAnalysis.io.runStep`, which gives
-each script a clean workspace. This matters because some scripts reuse
-data already in the workspace and remove the bias in place.
 
 
 <details>
@@ -269,7 +269,6 @@ each figure, and the stage-2 assumption check tables
 
 
 
----
 <details>
 <summary><h2>If you want to refit the stage 1 and stage 2 model</h2></summary>
 

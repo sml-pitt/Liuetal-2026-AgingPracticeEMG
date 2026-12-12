@@ -814,6 +814,7 @@ classdef aiFindBadMuscleHelper
                     end
                 end
                 
+                if isfield(dataOA, 'Practice') && isfield(dataYA, 'Practice')
                 % plot the practice session
                 condSaveTag = ['all_prac_common ' dataName];
                 adaptData=cellfun(@(x) x.adaptData,{dataOA.Practice,dataYA.Practice,...
@@ -859,6 +860,7 @@ classdef aiFindBadMuscleHelper
                         saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)],'png')
                     end
                 end
+                end % no Practice session (e.g. the Pre/Post-only upload data): skip its plots
             end
         end
 

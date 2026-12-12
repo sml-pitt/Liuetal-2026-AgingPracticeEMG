@@ -1,7 +1,10 @@
 function collectPaperOutputs(elements)
 % COLLECTPAPEROUTPUTS  Copy the files behind each figure/table of the paper
-% into <resRoot>/PaperFigures/<Element>/ and <resRoot>/PaperTables/<Element>/,
-% so readers can find them without navigating the analysis folders.
+% into <resRoot>/<Element>/ (see emgAnalysis.io.paperDir), so readers can
+% find them without navigating the analysis folders.
+%
+% Only needed with figureMode 'all': with figureMode 'paper' the step
+% scripts already save each element straight into <resRoot>/<Element>/.
 %
 %   emgAnalysis.io.collectPaperOutputs()                 all elements
 %   emgAnalysis.io.collectPaperOutputs({'Fig2a','Table2'})
@@ -21,7 +24,7 @@ function collectPaperOutputs(elements)
 
     % element, kind, {source patterns}
     map = {
-      'Table1',              'table',  {fullfile(p.resRoot, 'PaperTables', 'Table1', 'Table1*.csv')}
+      'Table1',              'table',  {fullfile(p.resRoot, 'Table1', 'Table1*.csv')}
       'Fig1b',               'figure', {fullfile(rb, 'fitExample', 'fitExample_AUC06Pre*')}
       'Fig1c',               'figure', {fullfile(rb, 'traceOverTime', 'regressionTerms', 'regressorBtwGrpStats', 'Heatmap_OA_YA.*')} % Step16 Step 1.2 (no suffix); Steps 2-3 add suffixes
       'Fig2a_Fig3a',         'figure', {fullfile(rb, 'regbeta', 'react_context_lowvif', tc, '*')}
@@ -54,11 +57,7 @@ function collectPaperOutputs(elements)
                 && ~any(contains(name, strcat('_', elements)))
             continue
         end
-        if strcmp(map{i,2}, 'figure')
-            dst = fullfile(p.resRoot, 'PaperFigures', name);
-        else
-            dst = fullfile(p.resRoot, 'PaperTables', name);
-        end
+        dst = fullfile(p.resRoot, name);
         nFiles = 0;
         for s = 1:numel(map{i,3})
             hits = dir(map{i,3}{s});

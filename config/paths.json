@@ -1,0 +1,10 @@
+{
+  "_comment": "Copy to config/paths.json (git-ignored) and edit. layout: 'portable' = downloaded data repository; 'legacy' = Sensorimotor Learning Lab server.",
+  "layout": "portable",
+  "dataRoot": "C:/Users/shl187/Downloads/fulltestrun/data",
+  "outputRoot": "C:/Users/shl187/Downloads/manualoutput/",
+  "labToolsRoot": "C:/Users/shl187/Documents/Github_LocalToMachine/labTools",
+  "rscript": "Rscript",
+  "legacyServerRoot": "",
+  "rLocalMirror": ""
+}

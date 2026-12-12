@@ -89,7 +89,7 @@ function p = getPaths(reload)
             end
             p.rRoot = p.rLocalMirror;
         case 'portable'
-            p.dataRoot = getField(cfg, 'dataRoot', '');
+            p.dataRoot = normRoot(getField(cfg, 'dataRoot', ''));
             if isempty(p.dataRoot) || ~isfolder(p.dataRoot)
                 error('emgAnalysis:io:noDataRoot', ...
                     ['layout is "portable" but dataRoot is empty or does not exist: "%s".\n' ...
@@ -99,6 +99,7 @@ function p = getPaths(reload)
             if isempty(outRoot)
                 outRoot = fullfile(repoRoot, 'results');
             end
+            outRoot    = normRoot(outRoot);
             p.resRoot  = outRoot;
             p.inRoot   = p.dataRoot;
             p.yaStudyRoot = '';
@@ -128,5 +129,18 @@ function v = getField(s, name, default)
         v = s.(name);
     else
         v = default;
+    end
+end
+
+function r = normRoot(r)
+% Use this platform's file separator and drop any trailing separator, so a
+% root written as C:/data or C:\data\ in paths.json matches the paths the
+% step scripts build with filesep (emgAnalysis.io.resolveRead compares
+% prefixes).
+    r = char(r);
+    if isempty(r), return; end
+    r = strrep(strrep(r, '/', filesep), '\', filesep);
+    while numel(r) > 1 && r(end) == filesep && ~(ispc && numel(r) == 3 && r(2) == ':')
+        r(end) = [];
     end
 end

@@ -8,14 +8,20 @@ function cfg = runConfig(newCfg)
 % Fields (defaults in brackets):
 %   saveFigures          [true]  save figures/tables (replaces the hard-coded
 %                                saveResAndFigure flag in each step script)
+%   figureMode           ['all'] 'paper': make only the figures and tables
+%                                that appear in the paper (faster);
+%                                'all': also make every exploratory and
+%                                sensitivity comparison (the legacy behavior).
+%                                main_reproducePaper sets this. Query it
+%                                with emgAnalysis.io.paperOnly().
 %   step8_2_groupFitExamples [true] in Step8_2, also run the group-level fit
-%                                examples (needs the 8.3 GB regbeta file).
-%                                main_reproducePaper sets this to false
-%                                because Figure 1b only needs the AUC06 files.
+%                                examples (needs the 2.0 GB regbeta file).
+%                                Only used when figureMode is 'all': Figure
+%                                1b only needs the AUC06 files.
 %
 % Stored with setappdata so the settings survive "clear all" in the scripts.
 
-    defaults = struct('saveFigures', true, 'step8_2_groupFitExamples', true);
+    defaults = struct('saveFigures', true, 'figureMode', 'all', 'step8_2_groupFitExamples', true);
     key = 'emgAnalysis_runConfig';
     if nargin == 1
         if isempty(newCfg)

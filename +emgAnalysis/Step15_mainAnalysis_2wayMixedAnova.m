@@ -6,6 +6,7 @@ normMtd              = emgAnalysis.emgNormMethod.TMFast;
 biasRmCond           = emgAnalysis.emgConsts.rmBiasTMBase;
 biased               = false; %use unbiased data as the main analyis.
 connectSub           = true;
+paperOnly            = emgAnalysis.io.paperOnly(); %figureMode 'paper': skip the plots that are not in the paper (see emgAnalysis.io.runConfig)
 
 % Declare and initialize a global variable
 crossCorrectedOutcome = {};
@@ -107,7 +108,8 @@ for biased = 0%:1  %biased case not supported anymore (not run in the latest cod
         save([resDir dataName '_DataTableStructInPlot.mat'],"dataTablePerM","dataAllM","dataPerM");
     end
 
-    % Step 1.4. Plot follow-up results
+    % Step 1.4. Plot follow-up results (not in the paper: figureMode 'all' only)
+    if paperOnly, continue; end
     resDir = [eval(['resDir' folderTag 'Base']) filesep dataName filesep 'anova2wayMixed' filesep resDirCorrection filesep];
     followupFig_norm{biased+1} = emgAnalysis.plotFollowupRawData(dataPerM_norm{biased+1}, dataAllM_norm{biased+1}, ...
         eval(['base' folderTag 'RefDir']), baseStartStride, baseEndStride, ...
@@ -125,7 +127,12 @@ dataTable_outlierRmd = {}; f_outlierRmd = {}; dataPerM_outlierRmd = {};
 dataAllM_outlierRmd = {}; 
 withinVisitStats_perm_normOutlierRmd = {}; withinVisitStats_allm_normOutlierRmd = {};
 %do for both unbiased (main) and biased (for sensitivity)
-for biased = 0%:1  %biased case not supported anymore (not run in the latest code)
+%The plots of the outlier-removed data are not in the paper (figureMode
+%'all' only); the comparison reported in the text is Step 3 below, which
+%reads the R output directly.
+sensitivityCases = 0; %0 = unbiased; biased case not supported anymore (not run in the latest code)
+if paperOnly, sensitivityCases = []; end %skip the loop
+for biased = sensitivityCases
     % Step1.2 get R's output data and plot it.
     if ~biased
         folderTag = 'Unbiased';
@@ -231,10 +238,18 @@ for biased = 0%:1  %biased case not supported anymore (not run in the latest cod
             end
             plotFollowUp = true;
         end
+        if paperOnly && ~ismember(suffix{sfi}, {'coef_lowvif_x1react','coef_lowvif_x2context'})
+            plotFollowUp = false; %only the x1react/x2context follow-ups are in the paper (Figs S2, S4)
+        end
         resDir = [eval(['resDir' folderTag 'Base']) filesep dataGeneralName filesep suffix{sfi} filesep];
 
         % Step1.2 get R's output data and plot it.
-        for allMs = 0:1 %first do per m, then do all Ms               
+        %figureMode 'paper': per-muscle models only (the pooled all-muscle
+        %model plots are not in the paper; without them the follow-up
+        %figures show the per-muscle panels only)
+        allMsCases = 0:1; if paperOnly, allMsCases = 0; end
+        dataTableAllM_reg{biased+1, sfi} = []; DataAllM_reg{biased+1, sfi} = []; %stay empty when paperOnly
+        for allMs = allMsCases %first do per m, then do all Ms               
             if allMs 
                 %needs work ,this one also has no data to plot individually 
                 %This script loads the raw data from 1st arg, and muscleName or
@@ -285,6 +300,9 @@ for biased = 0%:1  %biased case not supported anymore (not run in the latest cod
         % Step 1.4. Plot follow-up results
         if plotFollowUp
             curResDir = [resDir filesep 'anova2wayMixed' filesep resDirCorrection filesep];
+            if paperOnly %save straight to <outputRoot>/<element>/ (Figs S2, S4)
+                curResDir = emgAnalysis.io.paperDir(emgAnalysis.io.paperElement(suffix{sfi}, 'followup'));
+            end
             followupFig_reg{biased+1, sfi} = emgAnalysis.plotFollowupRawData(DataPerM_reg{biased+1, sfi}, ...
                 DataAllM_reg{biased+1, sfi}, [eval(['base' folderTag 'RefDir']) filesep dataGeneralName], ...
                 baseStartStride, baseEndStride, ...
@@ -318,7 +336,11 @@ DataAllM_reg_outlierRmd = {}; DataPerM_reg_outlierRmd = {};
 fAllM_reg_outlierRmd  = {}; fPerM_reg_outlierRmd  = {}; 
 
 %do for both unbiased (main) and biased (for sensitivity)
-for biased = 0%:1  %biased case not supported anymore (not run in the latest code)
+%Not in the paper (figureMode 'all' only); see Step 3 for the comparison
+%reported in the text.
+sensitivityCases = 0; %0 = unbiased; biased case not supported anymore (not run in the latest code)
+if paperOnly, sensitivityCases = []; end %skip the loop
+for biased = sensitivityCases
     for sfi = 1:numel(suffix)
         close all; clc
         useBootPermData = false; %these are sensitivity analysis only, no boot perm done.

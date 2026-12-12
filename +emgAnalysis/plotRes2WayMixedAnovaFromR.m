@@ -74,6 +74,15 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
     %directory to save current step's output figure.
     resDirCorrection = emgAnalysis.emgRegressionHelper.getCorrectionDir(crossCorrectedOutcome);
     figSaveDir = [resDir filesep 'anova2wayMixed' filesep resDirCorrection filesep];
+    %With figureMode 'paper', save the paper figures straight into their
+    %element folders (<outputRoot>/<element>/, see emgAnalysis.io.paperDir).
+    esSaveDir = figSaveDir; rawSaveDir = figSaveDir;
+    if emgAnalysis.io.paperOnly()
+        el = emgAnalysis.io.paperElement(dataName, 'effectsize');
+        if ~isempty(el), esSaveDir = emgAnalysis.io.paperDir(el); end
+        el = emgAnalysis.io.paperElement(dataName, 'rawdata');
+        if ~isempty(el), rawSaveDir = emgAnalysis.io.paperDir(el); end
+    end
     rDataDir = [prevResDataDir 'ROutput' filesep];   
     if saveResAndFigure
         if ~isfolder(resDir), mkdir(resDir); end
@@ -166,27 +175,29 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
         
         if saveResAndFigure
             set(gcf,'renderer','painters')
-            saveas(f(1),[figSaveDir 'effectsize_observed_and_boot_' dataName])
+            saveas(f(1),[esSaveDir 'effectsize_observed_and_boot_' dataName])
             delete(findall(gcf, 'Type', 'Legend'));
-            saveas(f(1),[figSaveDir 'effectsize_observed_and_boot_' dataName '.png'])
-            saveas(f(1),[figSaveDir 'effectsize_observed_and_boot_' dataName '.epsc'])
+            saveas(f(1),[esSaveDir 'effectsize_observed_and_boot_' dataName '.png'])
+            saveas(f(1),[esSaveDir 'effectsize_observed_and_boot_' dataName '.epsc'])
         end
 
         %plot the betas with CI too to better understand the ES.
-        f(2) = emgAnalysis.aiUtils.plotBetaBars(dataName,msPerLeg, ...
-                    rDataPerM.main_fdr, rDataPerM.followup_fdr, ...
-                    betas_grp, betas_vis, betas_interaction, ...
-                    betas_ci_grp, betas_ci_vis, betas_ci_interaction, ...
-                    msNames, n_per_ms,[], grpLabels,n_boot_perm, ...
-                    useBootPermData, horizontalBar, figTitlePrefix);
+        %(not in the paper: figureMode 'all' only)
+        if ~emgAnalysis.io.paperOnly()
+            f(2) = emgAnalysis.aiUtils.plotBetaBars(dataName,msPerLeg, ...
+                        rDataPerM.main_fdr, rDataPerM.followup_fdr, ...
+                        betas_grp, betas_vis, betas_interaction, ...
+                        betas_ci_grp, betas_ci_vis, betas_ci_interaction, ...
+                        msNames, n_per_ms,[], grpLabels,n_boot_perm, ...
+                        useBootPermData, horizontalBar, figTitlePrefix);
 
-        if saveResAndFigure
-            set(gcf,'renderer','painters')
-                        set(gcf,'renderer','painters')
-            saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName])
-            delete(findall(gcf, 'Type', 'Legend'));
-            saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '.png'])
-            saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '.epsc'])
+            if saveResAndFigure
+                set(gcf,'renderer','painters')
+                saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName])
+                delete(findall(gcf, 'Type', 'Legend'));
+                saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '.png'])
+                saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '.epsc'])
+            end
         end
         
         %% Step 3.3. Plot the results with data, vertical bar graph with effect size in the middle, and sample size in the figure text.
@@ -212,10 +223,10 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
         
         if saveResAndFigure
             set(gcf,'renderer','painters')
-            saveas(f(3),[figSaveDir 'rawdata_and_effSize_' dataName])
+            saveas(f(3),[rawSaveDir 'rawdata_and_effSize_' dataName])
             delete(findall(gcf, 'Type', 'Legend'));
-            saveas(f(3),[figSaveDir 'rawdata_and_effSize_' dataName '.png'])
-            saveas(f(3),[figSaveDir 'rawdata_and_effSize_' dataName '.epsc'])
+            saveas(f(3),[rawSaveDir 'rawdata_and_effSize_' dataName '.png'])
+            saveas(f(3),[rawSaveDir 'rawdata_and_effSize_' dataName '.epsc'])
         end
     end
 
@@ -256,26 +267,29 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
 
         if saveResAndFigure
             set(gcf,'renderer','painters')
-            saveas(f(3),[figSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName])
+            saveas(f(3),[esSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName])
             delete(findall(gcf, 'Type', 'Legend'));
-            saveas(f(3),[figSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName '.png'])
-            saveas(f(3),[figSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName '.epsc'])
+            saveas(f(3),[esSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName '.png'])
+            saveas(f(3),[esSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName '.epsc'])
         end
 
         %plot the betas with CI too to better understand the ES.
-        f(4) = emgAnalysis.aiUtils.plotBetaBars(dataName, msPerLeg, ...
-                rDataAllM.main_fdr, rDataAllM.followup_fdr, ...
-                betas_grp, betas_vis, betas_interaction, ...
-                betas_ci_grp, betas_ci_vis, betas_ci_interaction, ...
-                {bothLegName}, n_pergrp_allms,[], grpLabels,...
-                n_boot_perm, useBootPermData,horizontalBar,figTitlePrefix);
+        %(not in the paper: figureMode 'all' only)
+        if ~emgAnalysis.io.paperOnly()
+            f(4) = emgAnalysis.aiUtils.plotBetaBars(dataName, msPerLeg, ...
+                    rDataAllM.main_fdr, rDataAllM.followup_fdr, ...
+                    betas_grp, betas_vis, betas_interaction, ...
+                    betas_ci_grp, betas_ci_vis, betas_ci_interaction, ...
+                    {bothLegName}, n_pergrp_allms,[], grpLabels,...
+                    n_boot_perm, useBootPermData,horizontalBar,figTitlePrefix);
 
-        if saveResAndFigure
-            set(gcf,'renderer','painters')
-            saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName])
-            delete(findall(gcf, 'Type', 'Legend'));
-            saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName '.png'])
-            saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName '.epsc'])
+            if saveResAndFigure
+                set(gcf,'renderer','painters')
+                saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName])
+                delete(findall(gcf, 'Type', 'Legend'));
+                saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName '.png'])
+                saveas(f(4),[figSaveDir 'beta_observed_and_boot_' dataName '_' bothLegName '.epsc'])
+            end
         end
 
         % 5.5 plot the raw data bar graph with effect size next to it
@@ -303,10 +317,10 @@ function [dataTable, f, rDataPerM,rDataAllM, withinVisitStats_perm, withinVisitS
 
         if saveResAndFigure
             set(gcf,'renderer','painters')
-            saveas(f(5),[figSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName])
+            saveas(f(5),[rawSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName])
             delete(findall(gcf, 'Type', 'Legend'));
-            saveas(f(5),[figSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName '.png'])
-            saveas(f(5),[figSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName '.epsc'])
+            saveas(f(5),[rawSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName '.png'])
+            saveas(f(5),[rawSaveDir 'rawdata_and_effSize_' dataName '_' bothLegName '.epsc'])
         end
     end
     

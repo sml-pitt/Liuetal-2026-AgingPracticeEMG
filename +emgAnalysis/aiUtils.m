@@ -444,8 +444,16 @@ classdef aiUtils
             hWithinAll   = gobjects(nData, nMuscle, nWithinComp);
             hBetweenAll  = gobjects(nData, nMuscle, nBetweenComp);
 
+            % Fixed figure size, so the saved files (png/eps) do not depend on
+            % the screen they are made on (they used to be full-screen). 26.5 x
+            % 14 in reproduces the published figures (made full-screen on a
+            % 2560 x 1440 display; png = 3975 x 2105 px at 150 dpi).
+            figSizeIn = [26.5 14];
             for iM = 1:nMuscle
-                fh = figure('Name', muscleDpNames{iM}, 'Color', 'w','units','normalized','outerposition',[0 0 1 1]);
+                fh = figure('Name', muscleDpNames{iM}, 'Color', 'w', ...
+                    'Units', 'inches', 'Position', [0.5 0.5 figSizeIn]);
+                set(fh, 'PaperUnits', 'inches', 'PaperSize', figSizeIn, ...
+                    'PaperPosition', [0 0 figSizeIn], 'PaperPositionMode', 'manual');
                 figHandles(iM) = fh;
         
                 for r = 1:nData

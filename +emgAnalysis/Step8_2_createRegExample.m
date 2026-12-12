@@ -15,121 +15,130 @@ loadBadMsRemovedData = true;
 rmvBadStrides = false;
 %Figure 1b (right side) only needs the "raw trace" section at the bottom,
 %which reads the AUC06 experiment files directly. The group-level fit
-%examples (next 2 sections) need the 8.3 GB regbeta group file; skip them
-%with emgAnalysis.io.runConfig(struct('step8_2_groupFitExamples',false)),
-%as main_reproducePaper does.
-runGroupFitExamples = emgAnalysis.io.runConfig().step8_2_groupFitExamples;
+%examples (next 2 sections) need the 2.0 GB regbeta group file and are not
+%in the paper: they run only when figureMode is 'all' (and
+%step8_2_groupFitExamples is true), see emgAnalysis.io.runConfig.
+runLegacyFitExamples = ~emgAnalysis.io.paperOnly() && ...
+    emgAnalysis.io.runConfig().step8_2_groupFitExamples;
 
-if runGroupFitExamples
-if ~exist('dataOA','var')  %assume no variable defined, start from scartch define them
-    clearvars -except runGroupFitExamples saveResAndFigure startStride endStride condToGet removeBadStrides loadRegData normMtd badMsRemoveMethod biasRmCond loadBadMsRemovedData rmvBadStrides
-    [OAIds, YAIds,dataPath, dataOA, dataYA, resDirRmdBiasRoot, resDirBiasedRoot, biasRmCond, normMtd] = ...
-        emgAnalysis.loadDataStartLog(true, 'create-regbeta-example', ...
-        saveResAndFigure, condToGet, startStride, endStride,loadRegData, ...
-        normMtd, badMsRemoveMethod, biasRmCond, loadBadMsRemovedData, rmvBadStrides);
-else
-    clearvars -except runGroupFitExamples saveResAndFigure OAIds YAIds dataPath dataOA dataYA resDirRmdBiasRoot startStride endStride condToGet removeBadStrides loadRegData normMtd badMsRemoveMethod biasRmCond loadBadMsRemovedData rmvBadStrides
-    %if dataOA exists, assume the correct data is loaded (run this right after createRegBeta)
-    %don't load again for speed.
-    %don't take any output variables since they were set, skip them and
-    %only get the resDir, calling the function to just start the log.
-    [~, ~,~, ~, ~, resDirRmdBiasRoot, resDirBiasedRoot, biasRmCond, normMtd] = ...
-        emgAnalysis.loadDataStartLog(false, 'create-regbeta-example',...
-        saveResAndFigure, condToGet, startStride, endStride,loadRegData, ...
-        normMtd, badMsRemoveMethod, biasRmCond, loadBadMsRemovedData, rmvBadStrides);
-end
-
-%% Get example of the regression fitting.
-%TODO: these need to have the x-axis flipped for the fast leg so that both are
-%aligned to ipsilateral heel stride
-close all; clc;
-%plot both biased, unbiased and baseline removed
-biasCondCur = biasRmCond;
-grpLabels = emgAnalysis.emgConsts.groupNameFormatted;
-visitLabels = emgAnalysis.emgConsts.visitNameFormatted([1,3]);
-%proximal to distal
-paramByMsBase = ([strcat('Normf',emgAnalysis.emgConsts.yaMuscleOrder(end:-1:1)) ,...
-    strcat('Norms',emgAnalysis.emgConsts.yaMuscleOrder(end:-1:1))]);
-msNames = strrep(paramByMsBase,'Norm',''); %include f and s, in the same order
-
-resDirRmdBias = emgAnalysis.emgRegressionHelper.setupResDir(normMtd, biasRmCond);
-resDir = [resDirRmdBias filesep 'fitExample' filesep];
-
-[ep, lateAdaEp, earlyAdaEp, refEp, OGBaseEp,~, ~] = ...
-    emgAnalysis.emgRegressionHelper.getEpochs(emgAnalysis.emgConsts.studyIDYA,...
-    emgAnalysis.emgConsts.visitNumYA);
-epReact = ep{1}(strcmp(ep{1}.Properties.ObsNames,'Adaptation_{2-5}'),:);
-epContext = lateAdaEp{3};
-
-% fast MG (6), fPER(9), , sMG = 16
-for plotheatmap = 0:1
-    %this is a clear example of majority reactive
-    m = 6; strideIdx = 9; %fast side is aligned to contralateral HS
-    g = 1; v= 1; subID = 'AUC06'; condName = 'Adaptation';
-    emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-        visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-        epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
-
-    %this is a clear example of majority context
-    g = 2; v= 2; subID = 'AUF19'; strideIdx = 10;
-    emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-        visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-        epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
-
-    %this is a clear example of majority reactive
-    m = 16; strideIdx = 8; %the alignment is to ipsilateral HS
-    g = 1; v= 1; subID = 'AUC01'; condName = 'Adaptation';
-    emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-        visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-        epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+if runLegacyFitExamples
+     
+    if ~exist('dataOA','var')  %assume no variable defined, start from scartch define them
+        clearvars -except runGroupFitExamples saveResAndFigure startStride endStride condToGet removeBadStrides loadRegData normMtd badMsRemoveMethod biasRmCond loadBadMsRemovedData rmvBadStrides
+        [OAIds, YAIds,dataPath, dataOA, dataYA, resDirRmdBiasRoot, resDirBiasedRoot, biasRmCond, normMtd] = ...
+            emgAnalysis.loadDataStartLog(true, 'create-regbeta-example', ...
+            saveResAndFigure, condToGet, startStride, endStride,loadRegData, ...
+            normMtd, badMsRemoveMethod, biasRmCond, loadBadMsRemovedData, rmvBadStrides);
+    else
+        clearvars -except runGroupFitExamples saveResAndFigure OAIds YAIds dataPath dataOA dataYA resDirRmdBiasRoot startStride endStride condToGet removeBadStrides loadRegData normMtd badMsRemoveMethod biasRmCond loadBadMsRemovedData rmvBadStrides
+        %if dataOA exists, assume the correct data is loaded (run this right after createRegBeta)
+        %don't load again for speed.
+        %don't take any output variables since they were set, skip them and
+        %only get the resDir, calling the function to just start the log.
+        [~, ~,~, ~, ~, resDirRmdBiasRoot, resDirBiasedRoot, biasRmCond, normMtd] = ...
+            emgAnalysis.loadDataStartLog(false, 'create-regbeta-example',...
+            saveResAndFigure, condToGet, startStride, endStride,loadRegData, ...
+            normMtd, badMsRemoveMethod, biasRmCond, loadBadMsRemovedData, rmvBadStrides);
+    end
     
-    %this is a clear example of majority context
-    g = 2; v= 2; subID = 'AUF16'; strideIdx = 9;
+    %% Get example of the regression fitting.
+    %TODO: these need to have the x-axis flipped for the fast leg so that both are
+    %aligned to ipsilateral heel stride
+    close all; clc;
+    %plot both biased, unbiased and baseline removed
+    biasCondCur = biasRmCond;
+    grpLabels = emgAnalysis.emgConsts.groupNameFormatted;
+    visitLabels = emgAnalysis.emgConsts.visitNameFormatted([1,3]);
+    %proximal to distal
+    paramByMsBase = ([strcat('Normf',emgAnalysis.emgConsts.yaMuscleOrder(end:-1:1)) ,...
+        strcat('Norms',emgAnalysis.emgConsts.yaMuscleOrder(end:-1:1))]);
+    msNames = strrep(paramByMsBase,'Norm',''); %include f and s, in the same order
+    
+    resDirRmdBias = emgAnalysis.emgRegressionHelper.setupResDir(normMtd, biasRmCond);
+    resDir = [resDirRmdBias filesep 'fitExample' filesep];
+    
+    [ep, lateAdaEp, earlyAdaEp, refEp, OGBaseEp,~, ~] = ...
+        emgAnalysis.emgRegressionHelper.getEpochs(emgAnalysis.emgConsts.studyIDYA,...
+        emgAnalysis.emgConsts.visitNumYA);
+    epReact = ep{1}(strcmp(ep{1}.Properties.ObsNames,'Adaptation_{2-5}'),:);
+    epContext = lateAdaEp{3};
+    
+    % fast MG (6), fPER(9), , sMG = 16
+    for plotheatmap = 0:1
+        %this is a clear example of majority reactive
+        m = 6; strideIdx = 9; %fast side is aligned to contralateral HS
+        g = 1; v= 1; subID = 'AUC06'; condName = 'Adaptation';
+        emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+            visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+            epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+    
+        %this is a clear example of majority context
+        g = 2; v= 2; subID = 'AUF19'; strideIdx = 10;
+        emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+            visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+            epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+    
+        %this is a clear example of majority reactive
+        m = 16; strideIdx = 8; %the alignment is to ipsilateral HS
+        g = 1; v= 1; subID = 'AUC01'; condName = 'Adaptation';
+        emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+            visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+            epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+        
+        %this is a clear example of majority context
+        g = 2; v= 2; subID = 'AUF16'; strideIdx = 9;
+        emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+            visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+            epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+    
+        %example of sLG to match the muscles with sig results.
+        m = 17; strideIdx = 8; %fast side is aligned to contralateral HS
+        g = 1; v= 1; subID = 'AUC06'; condName = 'Adaptation';
+        emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+            visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+            epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+        v = 2;
+         emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+            visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+            epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+    end
+    
+    % g = 1; v= 2; subID = 'AUC20'; condName = 'Adaptation';
+    % emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+    %     visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+    %     epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+    % 
+    % g = 2; v= 1; subID = 'AUF11';  condName = 'Adaptation';
+    % emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+    %     visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+    %     epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+    % 
+    % g = 2; v= 2; subID = 'AUF11';  condName = 'Adaptation';
+    % emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
+    %     visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
+    %     epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+    
+    % check an example of TMBase, with baseline removal there should be very
+    %close to no data left and the fit should be poor (no data to fit),
+    %pick 130 in TMBase which is within the data used for baseline removal
+    %window.
+    g = 1; v= 2; subID = 'AUC20'; m = 6; strideIdx = 130; condName = 'TMBase';
     emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
         visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
         epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
 
-    %example of sLG to match the muscles with sig results.
-    m = 17; strideIdx = 8; %fast side is aligned to contralateral HS
-    g = 1; v= 1; subID = 'AUC06'; condName = 'Adaptation';
-    emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-        visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-        epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
-    v = 2;
-     emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-        visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-        epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
-end
-
-% g = 1; v= 2; subID = 'AUC20'; condName = 'Adaptation';
-% emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-%     visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-%     epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
-% 
-% g = 2; v= 1; subID = 'AUF11';  condName = 'Adaptation';
-% emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-%     visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-%     epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
-% 
-% g = 2; v= 2; subID = 'AUF11';  condName = 'Adaptation';
-% emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-%     visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-%     epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
-
-% check an example of TMBase, with baseline removal there should be very
-%close to no data left and the fit should be poor (no data to fit),
-%pick 130 in TMBase which is within the data used for baseline removal
-%window.
-g = 1; v= 2; subID = 'AUC20'; m = 6; strideIdx = 130; condName = 'TMBase';
-emgAnalysis.emgRegressionHelper.plotFitExample(dataOA, dataYA, grpLabels, ...
-    visitLabels, msNames, g, v, subID, m, strideIdx, condName, epContext,...
-    epReact, biasCondCur, saveResAndFigure, resDir, plotheatmap);
+    auc06visitsToPlot = 2; %pre and post
+else
+    auc06visitsToPlot = 1; %pre only, in publication
 end %if runGroupFitExamples
 
 %% Plot example with the raw (before downsampled/discretization) data (Figure 1b, right side)
 %folder to save the example figures (also defined above when the group
 %examples run)
 resDir = [emgAnalysis.emgRegressionHelper.setupResDir(normMtd, biasRmCond) 'fitExample' filesep];
+if emgAnalysis.io.paperOnly()
+    resDir = emgAnalysis.io.paperDir('Fig1b'); %figureMode 'paper': save straight to <outputRoot>/Fig1b/
+end
 visitLabels = emgAnalysis.emgConsts.visitNameFormatted([1,3]); %Pre, Post (used in the file names)
 if saveResAndFigure && ~isfolder(resDir), mkdir(resDir); end
 %file locations come from emgAnalysis.io (lab server or downloaded data)
@@ -150,7 +159,7 @@ varLabels = {'y','React','Context'};
 for m = 1:numel(muslces)
     ms = muslces(m);
 
-    for v = 1:2 %y pre then y post
+    for v = 1:auc06visitsToPlot %y pre then y post
         %redefine all params since some may have changed
         %normalize by TMfast
         normalize = true;normCond = 'TMFast';
@@ -279,7 +288,7 @@ end
 %% save the figure
 if saveResAndFigure
     for m = 1:numel(ms)
-        for v = 1:2 %pre then post
+        for v = 1:auc06visitsToPlot %pre (then post, figureMode 'all')
             figure(fs{m,v}); 
             ylim(maxYLim)
             set(fs{m,v},'renderer','painters')

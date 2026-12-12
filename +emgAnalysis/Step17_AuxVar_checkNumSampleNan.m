@@ -145,7 +145,12 @@ for unbiasData = 1 %only do unbiased data
         if ~isfolder(resDir), mkdir(resDir); end
         writetable(highVIFCount, [resDir 'highVIFSubNum' dataNameSuffix '.csv'],'WriteRowNames',true)
         writetable(nanVIFCount, [resDir 'nanVIFSubNum' dataNameSuffix '.csv'],'WriteRowNames',true)
-        writetable(nanVIFCount, [resDir 'totalRmvSubNum' dataNameSuffix '.csv'],'WriteRowNames',true)
+        writetable(totalRmvd, [resDir 'totalRmvSubNum' dataNameSuffix '.csv'],'WriteRowNames',true)
+        if emgAnalysis.io.paperOnly() %figureMode 'paper': also copy Table S4 to <outputRoot>/TableS4/
+            for fn = {'highVIFSubNum','nanVIFSubNum','totalRmvSubNum'}
+                copyfile([resDir fn{1} dataNameSuffix '.csv'], emgAnalysis.io.paperDir('TableS4'));
+            end
+        end
     end
 end
 

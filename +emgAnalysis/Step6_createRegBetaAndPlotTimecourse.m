@@ -93,8 +93,17 @@ if saveResAndFigure
         '_' genericDataName],'vifs_ya','vifs_oa','vifdescp','-v7.3')
 end
 
+%% Steps 1.3-4 are quality-control plots (not in the paper): figureMode 'all' only
+% They also need the OGPost/TMPost/Practice conditions, which the shipped
+% Level 1 file (groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat) does not keep.
+if emgAnalysis.io.paperOnly()
+    fprintf('figureMode is ''paper'': regression file saved; skipping the QC plots (Steps 1.3-4) of Step6.\n');
+    diary off
+    return
+end
+
 %% Step 1.3. plot time courses
-suffix = {'coef_lowvif_x1react','coef_lowvif_x2context','coef_all_x1react','coef_all_x2context'};
+suffix ={'coef_lowvif_x1react','coef_lowvif_x2context','coef_all_x1react','coef_all_x2context'};
 if computeExploratoryRegParams
     suffix = [suffix, {'partial_corr_y_x1react','partial_corr_y_x2context','coef_x2only_x2context'}];
 end

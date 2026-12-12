@@ -174,20 +174,22 @@ function [dataTable, f, rDataAllM, withinVisitStat] = plotRes2WayMixedAnovaFromR
         saveas(f(1),[figSaveDir 'effectsize_observed_and_boot_' dataName '_' bothLegName], 'epsc')
     end
 
-    % plot the main and interaction betas
-    f(2) = emgAnalysis.aiUtils.plotBetaBars([dataName ' ' bothLegName], msPerLeg, ...
-            rDataAllM.main_fdr, rDataAllM.followup_fdr, ...
-            betas_grp, betas_vis, betas_interaction, ...
-            betas_ci_grp, betas_ci_vis, betas_ci_interaction, ...
-            {bothLegName}, n_pergrp_allms,[], grpLabels,...
-            n_boot_perm, useBootPermData, horizontalBar, figTitlePrefix);
+    % plot the main and interaction betas (not in the paper: figureMode 'all' only)
+    if ~emgAnalysis.io.paperOnly()
+        f(2) = emgAnalysis.aiUtils.plotBetaBars([dataName ' ' bothLegName], msPerLeg, ...
+                rDataAllM.main_fdr, rDataAllM.followup_fdr, ...
+                betas_grp, betas_vis, betas_interaction, ...
+                betas_ci_grp, betas_ci_vis, betas_ci_interaction, ...
+                {bothLegName}, n_pergrp_allms,[], grpLabels,...
+                n_boot_perm, useBootPermData, horizontalBar, figTitlePrefix);
 
-    if saveResAndFigure
-        set(gcf,'renderer','painters')
-        saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '_' bothLegName])
-        delete(findall(gcf, 'Type', 'Legend'));
-        saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '_' bothLegName '.png'])
-        saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '_' bothLegName], 'epsc')
+        if saveResAndFigure
+            set(gcf,'renderer','painters')
+            saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '_' bothLegName])
+            delete(findall(gcf, 'Type', 'Legend'));
+            saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '_' bothLegName '.png'])
+            saveas(f(2),[figSaveDir 'betas_observed_and_boot_' dataName '_' bothLegName], 'epsc')
+        end
     end
     
     horizontalBar = false;

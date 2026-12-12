@@ -122,6 +122,9 @@ epochNamesCurr = [epochNames{1},epochNames{3}];
 %for each muscle x stride window, plot checkerboard of the difference? put
 %a dot for sig, and big dog for surviving correction
 resDirHeat = [resDirRmdBiasRoot filesep 'traceOverTime' filesep 'regressionTerms' filesep 'regressorBtwGrpStats' filesep];
+if emgAnalysis.io.paperOnly()
+    resDirHeat = emgAnalysis.io.paperDir('Fig1c'); %figureMode 'paper': save straight to <outputRoot>/Fig1c/
+end
 if saveResAndFigure && (~isfolder(resDirHeat))
     mkdir(resDirHeat)
 end
@@ -143,6 +146,13 @@ performtest = 'betweengroup';
 emgAnalysis.plotKeyEpochTracesHeatmap(dataKeyPrePostProx2Dis, msNamesProx2Dis, ...
     epochNamesCurr, groupNamesFormatted, saveResAndFigure, resDirHeat, [2 1],...
     [],[],[],[],performtest);
+
+%% Steps 2-3 are exploratory (not in the paper): figureMode 'all' only
+if emgAnalysis.io.paperOnly()
+    fprintf('figureMode is ''paper'': skipping the exploratory Steps 2-3 of Step16.\n');
+    diary off
+    return
+end
 
 %% Step2. Does contextual differ from baseline (do people actually learn something new?)
 %baseline removed contextual, for each muscle and time window, every person

@@ -7,15 +7,20 @@ badMsRemoveMethod    = emgAnalysis.rmOutlierMtd.threeSD;
 biasRmCond            = emgAnalysis.emgConsts.rmBiasTMBase;
 loadBadMsRemovedData = true;
 rmvBadStrides = false;
+%figureMode 'paper' (see emgAnalysis.io.runConfig): make only the
+%time-course figures in the paper (TimeCourse_Set*, Figs 2a, 3a, S8) and
+%save them straight to <outputRoot>/<element>/; skip the per-muscle
+%early-vs-late summary figures with statistics.
+paperOnly = emgAnalysis.io.paperOnly();
     
 if ~exist('dataOA','var')  %assume no variable defined, start from scartch define them
-    clearvars -except saveResAndFigure loadRegData normMtd badMsRemoveMethod biasRmCond loadBadMsRemovedData rmvBadStrides
+    clearvars -except saveResAndFigure loadRegData normMtd badMsRemoveMethod biasRmCond loadBadMsRemovedData rmvBadStrides paperOnly
     [OAIds, YAIds,dataPath, dataOA, dataYA, resDirRmdBiasRoot, resDirBiasedRoot, biasRmCond] = ...
         emgAnalysis.loadDataStartLog(true, 'create-timecourse-adaptOnly-earlyLateWtBtwVisitGrpStats-', ...
         saveResAndFigure, [],[],[], loadRegData, ...
         normMtd, badMsRemoveMethod, biasRmCond, loadBadMsRemovedData, rmvBadStrides);
 else
-    clearvars -except saveResAndFigure OAIds YAIds dataPath dataOA dataYA resDirRmdBiasRoot loadRegData normMtd badMsRemoveMethod biasRmCond loadBadMsRemovedData rmvBadStrides
+    clearvars -except saveResAndFigure OAIds YAIds dataPath dataOA dataYA resDirRmdBiasRoot loadRegData normMtd badMsRemoveMethod biasRmCond loadBadMsRemovedData rmvBadStrides paperOnly
     %if dataOA exists, assume the correct data is loaded (run this right after createRegBeta)
     %don't load again for speed.
     %don't take any output variables since they were set, skip them and
@@ -115,6 +120,23 @@ for unbias = 1%0:1
         end
     end
     datanorm(3) = YAPretemp;
+
+    if paperOnly
+        %Figure S8: time courses only, Set1-2
+        figTimecourseOnly = emgAnalysis.aiUtils.plotMuscleTimeCourseSummary({datanorm}, ...
+            {dataName}, dataGrpOrder, earlyNumStrides,...
+            iniStrides2Ignore, lateNumStrides, lastStrides2Ignore, msNames);
+        if saveResAndFigure
+            resDir = emgAnalysis.io.paperDir('FigS8');
+            for f = 1:numel(figTimecourseOnly)
+                figure(figTimecourseOnly(f)); set(gcf,'renderer','painters');
+                saveas(figTimecourseOnly(f), [resDir 'TimeCourse_Set' num2str(f)]);
+                saveas(figTimecourseOnly(f), [resDir 'TimeCourse_Set' num2str(f)],'png');
+                saveas(figTimecourseOnly(f), [resDir 'TimeCourse_Set' num2str(f)],'epsc');
+            end
+        end
+        continue
+    end
 
     %early strides choose [1,142] bc 142 is the max with good data that
     %awas before the break (so the trace is clean without the jump from the
@@ -242,6 +264,24 @@ for i = 1:numel(data_rea_cont_lowvif)
         end
     end
     data_rea_cont_lowvif{i}(3) = YAPretemp;
+end
+
+if paperOnly
+    %Figures 2a (reactive) and 3a (contextual): time courses only, Set1-4
+    figTimecourseOnly = emgAnalysis.aiUtils.plotMuscleTimeCourseSummary(data_rea_cont_lowvif, ...
+        {'React LowVIF', 'Context LowVIF'}, dataGrpOrder, earlyNumStrides,...
+        iniStrides2Ignore, lateNumStrides, lastStrides2Ignore, msNames);
+    if saveResAndFigure
+        resDir = emgAnalysis.io.paperDir('Fig2a_Fig3a');
+        for f = 1:numel(figTimecourseOnly)
+            figure(figTimecourseOnly(f)); set(gcf,'renderer','painters');
+            saveas(figTimecourseOnly(f), [resDir 'TimeCourse_Set' num2str(f)]);
+            saveas(figTimecourseOnly(f), [resDir 'TimeCourse_Set' num2str(f)],'png');
+            saveas(figTimecourseOnly(f), [resDir 'TimeCourse_Set' num2str(f)],'epsc');
+        end
+    end
+    diary off
+    return
 end
 
 %early strides choose [1,142] bc 142 is the max with good data that

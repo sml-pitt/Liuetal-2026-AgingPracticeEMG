@@ -71,6 +71,24 @@ classdef emgRegressionHelper
                 
             avg = {}; indiv = {}; 
             avg_allMs = {}; indiv_allMs = {};
+            byMsParams = reshape(byMsParams,1,[]); %maek sure it's row vector other wise all will be plotted in 1 figure.
+
+            %These figures are never saved (see the commented saveas below);
+            %they are only drawn to get the binned data, which Step9 plots
+            %again in its own layout. With figureMode 'paper', get the same
+            %data without drawing (faster, identical numbers).
+            if emgAnalysis.io.paperOnly()
+                if ~isempty(allMsParam)
+                    [avg_allMs{end+1}, indiv_allMs{end+1}] = emgAnalysis.emgRegressionHelper.avgTimeCourseData( ...
+                        adaptData, {allMsParam}, conditions, binwidth, alignEnd);
+                end
+                for subgrp = 1:4
+                    [avg{end+1}, indiv{end+1}] = emgAnalysis.emgRegressionHelper.avgTimeCourseData( ...
+                        adaptData, byMsParams([1:5] + 5*(subgrp-1)), conditions, binwidth, alignEnd);
+                end
+                return
+            end
+
             %this is reset after each indivFlag loop, but this is ok because whether or not indiv flag is on/off the data returned is the same.
             if ~isempty(allMsParam)
                 [f,avg_allMs{end+1},indiv_allMs{end+1}] = adaptationData.plotAvgTimeCourse(adaptData,{allMsParam},...
@@ -88,7 +106,6 @@ classdef emgRegressionHelper
             end
             
             % plot by muscle
-            byMsParams = reshape(byMsParams,1,[]); %maek sure it's row vector other wise all will be plotted in 1 figure.
             for subgrp = 1:4
                 %if params is in a column will overlay in 1 figure, if it's in a row
                 %will be in subplots
@@ -118,6 +135,120 @@ classdef emgRegressionHelper
                     % saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)])
                     % saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)],'png')
                     % saveas(f,[resDir 'TimeCourse_Bin_' num2str(binwidth) '_removebias_' num2str(removeBiasFlag) condSaveTag '_' labelsuffx '_' titleSuffix '_indiv' num2str(indivFlag)],'epsc')
+                end
+            end
+        end
+
+        function [avg, indiv] = avgTimeCourseData(adaptDataList, params, conditions, binwidth, alignEnd)
+            %AVGTIMECOURSEDATA The data part of adaptationData.plotAvgTimeCourse
+            %(labTools), without drawing anything. Returns the same avg and
+            %indiv structs, for the options used by
+            %plotParamsAllMsAndByMs_AdaOnly: conditions are not split by
+            %trial (trialMarkerFlag 0), running mean over binwidth strides,
+            %no median filter, no bias removal, no perceptual tasks, and the
+            %last alignEnd strides of each condition added as condition
+            %"<cond>End" (padded with 50 NaN in front). Bad strides are
+            %removed first, as in plotAvgTimeCourse.
+            %
+            % [INPUTARGS]
+            %   - adaptDataList: cell (groups) of cells of adaptationData
+            %   - params: cell array (row) of parameter names
+            %   - conditions: cell array of condition names
+            %   - binwidth: window of the running average (strides)
+            %   - alignEnd: # of strides aligned to the end of each
+            %       condition ([] or 0 to skip)
+            % [OUTPUTARGS]
+            %   - avg: avg(group).(param).(cond).trial1 = 1 x bins group mean
+            %   - indiv: indiv(group).(param).(cond).trial1 = subjects x bins
+            %
+            % See also: adaptationData.plotAvgTimeCourse
+
+            if ischar(params), params = {params}; end
+            if ischar(conditions), conditions = {conditions}; end
+            if nargin < 5 || isequal(alignEnd, 0), alignEnd = []; end
+            Ngroups = numel(adaptDataList);
+            cond = cellfun(@(c) c(ismember(c, ['A':'Z' 'a':'z' '0':'9'])), conditions, 'UniformOutput', false);
+            nConds = numel(cond);
+            M = 5000; %max # of strides in a condition (as in plotAvgTimeCourse)
+
+            % 1) collect each subject's data (one subject counter s across groups, as in plotAvgTimeCourse)
+            values = struct([]); numPts = struct(); s = 1;
+            for group = 1:Ngroups
+                for subject = 1:numel(adaptDataList{group})
+                    adaptData = adaptDataList{group}{subject}.removeBadStrides; %as plotAvgTimeCourse does
+                    if ~all(adaptData.data.isaParameter(params))
+                        error('Not all provided labels are parameters in this subject')
+                    end
+                    if any(contains(adaptData.data.labels, 'perc'))
+                        error('avgTimeCourseData does not support perceptual-task data; use adaptationData.plotAvgTimeCourse.')
+                    end
+                    for c = 1:nConds
+                        if strcmpi(cond{c}, 'catch')
+                            error('avgTimeCourseData does not support catch conditions; use adaptationData.plotAvgTimeCourse.')
+                        end
+                        trials = adaptData.getTrialsInCond({conditions{c}});
+                        dataPts = adaptData.getParamInTrial(params, trials);
+                        nPoints = size(dataPts, 1);
+                        if nPoints == 0
+                            numPts.(cond{c}).trial1(s) = NaN;
+                        else
+                            numPts.(cond{c}).trial1(s) = nPoints;
+                            if ~isempty(alignEnd)
+                                numPts.([cond{c} 'End']).trial1(s) = alignEnd + 50;
+                            end
+                        end
+                        for p = 1:numel(params)
+                            values(group).(params{p}).(cond{c}).trial1(subject,:) = NaN(1, M);
+                            values(group).(params{p}).(cond{c}).trial1(subject,1:nPoints) = dataPts(:,p);
+                            if ~isempty(alignEnd)
+                                values(group).(params{p}).([cond{c} 'End']).trial1(subject,:) = ...
+                                    [nan(50,1); dataPts(end-alignEnd+1:end, p)];
+                            end
+                        end
+                    end
+                    s = s + 1;
+                end
+            end
+            if ~isempty(alignEnd)
+                cond = reshape([cond; strcat(cond, 'End')], 1, []);
+            end
+
+            % 2) running average over strides: per subject, then across subjects
+            avg = struct([]); indiv = struct([]);
+            for group = 1:Ngroups
+                for c = 1:numel(cond)
+                    %number of strides = fewest strides among subjects,
+                    %ignoring a subject with < 75% of the next fewest
+                    [maxPts, loc] = nanmin(numPts.(cond{c}).trial1);
+                    while maxPts < 0.75*nanmin(numPts.(cond{c}).trial1([1:loc-1 loc+1:end]))
+                        numPts.(cond{c}).trial1(loc) = nanmean(numPts.(cond{c}).trial1([1:loc-1 loc+1:end]));
+                        [maxPts, loc] = nanmin(numPts.(cond{c}).trial1);
+                    end
+                    if maxPts == 0
+                        continue
+                    end
+                    for p = 1:numel(params)
+                        if ~isnan(maxPts)
+                            allValues = values(group).(params{p}).(cond{c}).trial1(:, 1:maxPts);
+                        else
+                            allValues = NaN;
+                        end
+                        numVals = size(allValues, 2);
+                        binwidthNew = min(binwidth, numVals);
+                        start = 1:numVals-(binwidthNew-1);
+                        stop = start + (binwidthNew-1);
+                        for i = 1:numel(start)
+                            bin = allValues(:, start(i):stop(i));
+                            if numel(adaptDataList{group}) > 1
+                                subBin = nanmean(bin, 2);
+                                avg(group).(params{p}).(cond{c}).trial1(i) = nanmean(subBin);
+                                indiv(group).(params{p}).(cond{c}).trial1(:,i) = subBin;
+                            else
+                                avg(group).(params{p}).(cond{c}).trial1(i) = nanmean(reshape(bin, 1, numel(bin)));
+                                indiv(group).(params{p}).(cond{c}).trial1(:,i) = nanmean(bin, 2);
+                            end
+                        end
+                    end
                 end
             end
         end
@@ -300,6 +431,21 @@ classdef emgRegressionHelper
                     emgAnalysis.aiUtils.writeTable2dpCSV(specifityTable, ...
                         [resDir 'ResultGeneratedData' filesep 'specificy_pvalue_' dataName '.csv'],...
                         2:4); %last arg = p-value columns
+                end
+                %With figureMode 'paper', also put a copy of the paper tables
+                %in their element folders (<outputRoot>/<element>/). The
+                %originals stay in ResultGeneratedData/, where later steps
+                %(e.g. Step17) read them.
+                if emgAnalysis.io.paperOnly()
+                    tbl = {'anovaTable', 'anova2wayMixedResult_'; 'specificityTable', 'specificy_pvalue_'};
+                    for ti = 1:size(tbl,1)
+                        el = emgAnalysis.io.paperElement(dataName, tbl{ti,1});
+                        if isempty(el), continue; end
+                        hits = dir([resDir 'ResultGeneratedData' filesep tbl{ti,2} dataName '*']);
+                        for h = 1:numel(hits)
+                            copyfile(fullfile(hits(h).folder, hits(h).name), emgAnalysis.io.paperDir(el));
+                        end
+                    end
                 end
             end
         end

@@ -24,7 +24,7 @@ This repository contains:
 
 - **MATLAB** R2023a or later (uses `combinations`), with the Statistics and
   Machine Learning Toolbox (`ranksum`, `ttest2`, ...).
-- **labTools** (https://github.com/Shuqi-Liu/labTools) at
+- **labTools** ([https://github.com/Shuqi-Liu/labTools](https://github.com/PittSMLlab/labTools)) at
   commit `d00eff3fa63f9c139e297ec85bbbe4c1c73e8cf9`. The code uses the classes
   `adaptationData`, `groupAdaptationData` and `subjectData`, and the functions
   `getEarlyLateData_v2`, `PlotHelper` and `utils.normalityTestWithFig`.

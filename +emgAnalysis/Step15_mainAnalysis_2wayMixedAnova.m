@@ -300,7 +300,7 @@ for biased = 0%:1  %biased case not supported anymore (not run in the latest cod
         % Step 1.4. Plot follow-up results
         if plotFollowUp
             curResDir = [resDir filesep 'anova2wayMixed' filesep resDirCorrection filesep];
-            if paperOnly %save straight to <outputRoot>/<element>/ (Figs S2, S4)
+            if paperOnly %save straight to <outputRoot>/<element>/ (Figs S3, S4)
                 curResDir = emgAnalysis.io.paperDir(emgAnalysis.io.paperElement(suffix{sfi}, 'followup'));
             end
             followupFig_reg{biased+1, sfi} = emgAnalysis.plotFollowupRawData(DataPerM_reg{biased+1, sfi}, ...

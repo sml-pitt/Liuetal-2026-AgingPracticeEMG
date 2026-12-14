@@ -3,7 +3,7 @@ function setup_paths()
 % MATLAB path and print the input/output locations in use.
 % Run once per MATLAB session, from any folder:
 %   run('<repo>/setup_paths.m')   or   cd <repo>; setup_paths
-
+    restoredefaultpath
     repo = fileparts(mfilename('fullpath'));
     addpath(repo); % +emgAnalysis and +utils are packages: only the parent goes on the path
     if isappdata(0, 'emgAnalysis_paths'), rmappdata(0, 'emgAnalysis_paths'); end

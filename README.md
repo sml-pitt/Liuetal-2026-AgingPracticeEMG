@@ -135,8 +135,8 @@ and the last section of `main_reproducePaper.m` copies them to the same folders.
 | Fig S8 | 〃 | 〃 | `FigS8/` | `TimeCourse_Set1-2.*` (EMG norm) |
 | Fig 2b, S1 | Figures 2b-c … | `Step15_mainAnalysis_2wayMixedAnova` | `Fig2b_FigS1/` | `rawdata_and_effSize_coef_lowvif_x1react.*` |
 | Fig 2c, 4a, 5a | 〃 | 〃 | `Fig2c_Fig4a_Fig5a/` | `effectsize_observed_and_boot_coef_lowvif_x1react.*` |
-| Fig S2 | 〃 | 〃 | `FigS2/` | `followup_rawdata_and_effSize_and_tost_coef_lowvif_x1react_*` |
-| Fig 3b, S3 | 〃 | 〃 | `Fig3b_FigS3/` | `rawdata_and_effSize_coef_lowvif_x2context.*` |
+| Fig S3 | 〃 | 〃 | `FigS3/` | `followup_rawdata_and_effSize_and_tost_coef_lowvif_x1react_*` |
+| Fig 3b, S2 | 〃 | 〃 | `Fig3b_FigS2/` | `rawdata_and_effSize_coef_lowvif_x2context.*` |
 | Fig 3c, 4b, 5b | 〃 | 〃 | `Fig3c_Fig4b_Fig5b/` | `effectsize_observed_and_boot_coef_lowvif_x2context.*` |
 | Fig S4 | 〃 | 〃 | `FigS4/` | `followup_rawdata_and_effSize_and_tost_coef_lowvif_x2context_*` |
 | Fig S5 | 〃 | 〃 | `FigS5/` | `effectsize_observed_and_boot_emgnorm*` |

@@ -1095,7 +1095,7 @@ classdef emgRegressionHelper
             % Step1.4. Set up epochs
             for vIdx = 1:numel(visitNum)
                 %set up the epochs
-                intervention = DetermineProtocol(studyID, str2double(strrep(visitNum{vIdx},'V0','')));
+                intervention = utils.DetermineProtocol(studyID, str2double(strrep(visitNum{vIdx},'V0','')));
                 ep{vIdx}=emgAnalysis.defineEpochNirs(intervention, 'nanmean'); %avg across strides, and groupSummMethod across subjects
                 if intervention
                     lateAdaEp{vIdx} = ep{vIdx}(strcmp(ep{vIdx}.Properties.ObsNames,'Adapt5_{Late}'),:);

@@ -64,7 +64,7 @@ if saveResAndFigure
 end
 
 %determine if intervention = true/false based on visitnum
-[intervention] = DetermineProtocol(subjectID, visitNum)
+[intervention] = utils.DetermineProtocol(subjectID, visitNum)
 
 %% Align it
 %early: first 10 strides except first 1, baseline/late: last 40 strides

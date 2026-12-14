@@ -150,7 +150,7 @@ expPost = expPost.expData;
 
 %% First do AUC06Pre fMG, Adaptation Stride 9 
 % close all; clc
-muslces = {'LG'};%{'TA','MG'};
+muslces = {'MG'};%{'TA','MG'};
 fs = {};
 maxYLim = [0 0];
 checkerBoardData = nan(numel(muslces),2,3,12); %muscle x leg x 3 (y, react, cont; all bias removed) x 12 (bins)
@@ -172,7 +172,7 @@ for m = 1:numel(muslces)
         rows = 4; cols = 6; %row: data, baseline, baseline removed data, baselined removed checkerboards; cols = Y (r,left), then react (r,l), context (r,l)
         %the data returned is of size samples (data points per stride) x sub x strides
         adaptCondStridesWindow = 1; 
-        adaptStrideToIgnore = 7; %should try to get 159, which means ignore 150 offset + 8, then stride length = 1
+        adaptStrideToIgnore = 8; %should try to get 159, which means ignore 150 offset + 8, then stride length = 1
         if v == 1
             [~,dataAda]=plotEMGtraces(expPre,{'TMMidThenAdapt'},ms,adaptCondLate,adaptCondStridesWindow,...
                 normalize,normCond,adaptCondOffsetStride + adaptStrideToIgnore, adaptCondIgnoreLate,...
@@ -299,15 +299,6 @@ if saveResAndFigure
         end
     end
 end
-
-%% 
-normalizedExp = dataAda{1} - nanmean(squeeze(dataBasePre{1}),2);
-figure();subplot(2,1,1); 
-plot(normalizedExp);
-subplot(2,1,2);
-normalizedExp = reshape(normalizedExp,8,[]);
-normalizedExp = nanmean(normalizedExp,1);
-plot(normalizedExp);
 
 %%
 diary off   

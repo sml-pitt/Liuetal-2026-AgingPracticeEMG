@@ -31,8 +31,8 @@ function collectPaperOutputs(elements)
       'FigS8',               'figure', {fullfile(rb, 'emgnorm', 'timecourse_adaptOnly', tc, '*')}
       'Fig2b_FigS1',         'figure', {fullfile(x1, 'anova2wayMixed', 'rawdata_and_effSize_coef_lowvif_x1react.*')}
       'Fig2c_Fig4a_Fig5a',   'figure', {fullfile(x1, 'anova2wayMixed', 'effectsize_observed_and_boot_coef_lowvif_x1react.*')}
-      'FigS2',               'figure', {fullfile(x1, 'anova2wayMixed', 'followup_rawdata_and_effSize_and_tost_coef_lowvif_x1react_*')}
-      'Fig3b_FigS3',         'figure', {fullfile(x2, 'anova2wayMixed', 'rawdata_and_effSize_coef_lowvif_x2context.*')}
+      'FigS3',               'figure', {fullfile(x1, 'anova2wayMixed', 'followup_rawdata_and_effSize_and_tost_coef_lowvif_x1react_*')}
+      'Fig3b_FigS2',         'figure', {fullfile(x2, 'anova2wayMixed', 'rawdata_and_effSize_coef_lowvif_x2context.*')}
       'Fig3c_Fig4b_Fig5b',   'figure', {fullfile(x2, 'anova2wayMixed', 'effectsize_observed_and_boot_coef_lowvif_x2context.*')}
       'FigS4',               'figure', {fullfile(x2, 'anova2wayMixed', 'followup_rawdata_and_effSize_and_tost_coef_lowvif_x2context_*')}
       'FigS5',               'figure', {fullfile(en, 'anova2wayMixed', 'effectsize_observed_and_boot_emgnorm*')}

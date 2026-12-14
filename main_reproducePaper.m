@@ -117,8 +117,8 @@ end
 %% Figures 2b-c, 3b-c, 4, 5, S1-S7; Tables 2, 3, S1-S3; outlier sensitivity (text)
 % Reads the R output. Per outcome (<o>), saved in <o>/anova2wayMixed/:
 %   effectsize_observed_and_boot_<o>       : Fig 2c/4a/5a (x1react), 3c/4b/5b (x2context), S5 (emgnorm)
-%   rawdata_and_effSize_<o>                : Fig 2b + S1 (x1react), 3b + S3 (x2context), S6 (emgnorm), S7 (R2_lowvif)
-%   followup_rawdata_and_effSize_and_tost_ : Fig S2 (x1react), S4 (x2context)
+%   rawdata_and_effSize_<o>                : Fig 2b + S1 (x1react), 3b + S2 (x2context), S6 (emgnorm), S7 (R2_lowvif)
+%   followup_rawdata_and_effSize_and_tost_ : Fig S3 (x1react), S4 (x2context)
 % and in <o>/ResultGeneratedData/:
 %   anova2wayMixedResult_<o>_Unbiased.csv  : Table 2 (x1react), Table 3 (x2context), Table S2 (emgnorm)
 %   specificy_pvalue_<o>_Unbiased.csv      : Table S1 (x1react + x2context), Table S3 (emgnorm)

@@ -760,7 +760,7 @@ for vIdx = 1:numel(visitNum)
             end
 
             %% If intervention, add another data structure for the intermediate transitions (adapt 2-5 early, ss, and TMPost1-4)
-            intervention = DetermineProtocol(studyID, str2double(strrep(visitNum{vIdx},'V0','')));
+            intervention = utils.DetermineProtocol(studyID, str2double(strrep(visitNum{vIdx},'V0','')));
             if intervention
                 %plot AE per bout and find AEScalar, and cos(TMPost,
                 %TMBase) per bout

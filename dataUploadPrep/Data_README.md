@@ -2,7 +2,7 @@
 ### Shuqi Liu, Andrea M Weinstein, Gelsy Torres-Oviedo, 2026
 
 ### Paper: [https://www.biorxiv.org/content/10.64898/2026.11.11.766012v1](https://www.biorxiv.org/content/10.64898/2026.11.11.766012v1)
-### Code: [https://github.com/Shuqi-Liu/Liuetal-2026-AgingPracticeEMG](https://github.com/Shuqi-Liu/Liuetal-2026-AgingPracticeEMG)
+### Code: [https://github.com/sml-pitt/Liuetal-2026-AgingPracticeEMG/releases/tag/Liu-aging-practice-emg](https://github.com/sml-pitt/Liuetal-2026-AgingPracticeEMG/releases/tag/Liu-aging-practice-emg)
 
 This folder holds the data needed to reproduce every figure and table of the
 paper with the code repository.
@@ -30,7 +30,7 @@ The code never writes into this folder. Results go to `outputRoot` only.
 Requirements to open the `.mat` files:
 
 - MATLAB (tested with R2024a).
-- [labTools](https://github.com/PittSMLlab/labTools) on the MATLAB path. The group files store labTools objects
+- [labTools](https://github.com/PittSMLlab/labTools/releases#release-Liu-aging-practice-emg) on the MATLAB path. The group files store labTools objects
   (`groupAdaptationData`, `experimentData`). Without labTools, MATLAB loads
   them as array or empty data structure if labTools is not on the path.
 - 24 GB of RAM is enough for every step. MATLAB itself used at most ~6 GB.

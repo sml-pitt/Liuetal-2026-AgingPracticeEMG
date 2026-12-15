@@ -49,12 +49,10 @@ open paths over 260 characters unless Windows long paths are enabled.
 │   ├── V01/AUC06V01.mat                                             1.6 GB
 │   └── V03/AUC06V03.mat                                             1.5 GB
 └── NormByTMFast/
-    ├── biasedData/                                                            [Level 1]
+    ├── biasedData/                                                            [Only needed if want to re-fit stage1 and 2 models]
     │   ├── groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat          1.3 GB
-    │   └── groupAdaptData_RmdBadMs_threeSD_basedOnNorm_slimReport.csv
-    ├── RmBiasTMBase/                                                          [Level 2: Figs 1c, 2a, 3a, S8; Table S4]
+    ├── RmBiasTMBase/                                                          [Figs 1c, 2a, 3a, S8; Table S4]
     │   ├── groupAdaptData_normedBy_TMFast_RmdBadMsBy_threeSD_BiasedAndUnbiased_TMBase_regbeta.mat   2.0 GB
-    │   └── …_regbeta_slimReport.csv
     ├── anova_RmBiasTMBase_Adaptation6_30/                           38 MB, 1,702 files   [Figs 2–5, S1–S7; Tables 2, 3, S1–S3]
     │   ├── emgnorm/ResultGeneratedData/
     │   ├── emgnorm_outlierRmd/ResultGeneratedData/
@@ -70,7 +68,7 @@ open paths over 260 characters unless Windows long paths are enabled.
 ```
 
 Visits: YA V01–V03 and OA V02–V04 are the Pre, practice and Post sessions.
-Only Pre and Post are shipped. `RefBaseForSensisitivity` keeps its historical
+Only Pre and Post are published. `RefBaseForSensisitivity` keeps its historical
 spelling so the layout matches the original analysis tree.
 
 ### Large files: size, memory and load time
@@ -107,9 +105,17 @@ The R output takes ~1.5 days to recompute (5,000 bootstrap and permutation
 iterations), so it is included here. Re-running R is optional (see instructions in 
 `README.md` of the associated github codebase).
 
+The published R output was made on macOS with parallel processing (7 cores). A
+re-run in another environment (e.g. Windows, where R runs serially, or a
+different number of cores) draws different random numbers, so bootstrap CIs
+and permutation p-values can differ slightly from these files, because both
+depend on random resampling. The observed model estimates and effect sizes do
+not depend on random numbers and match. With 5,000 iterations the differences
+are only Monte Carlo noise, and the overall conclusions are expected remain the same.
+
 ## OPTINAL: How these files were made
 
 The scripts that reduced the original analysis files are in the code
 repository under `dataUploadPrep/` (`makeLevel1.m`, `makeLevel2.m`,
-`copyResultTables.m`). Re-running Step6 on the Level 1 file gives back the
-shipped Level 2 regression values (all 83 subject-sessions identical).
+`copyResultTables.m`). Re-running Step6 on the NormByTMFast/biasedData/groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat 
+file gives back the published regression beta values.

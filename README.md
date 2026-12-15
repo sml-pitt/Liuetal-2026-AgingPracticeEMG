@@ -78,7 +78,7 @@ This repository contains:
      - Run time: ~12 min in total with `figureMode = 'paper'` (~30 min with
        `'all'`). Results take ~0.2 GB.
    - The user can choose to re-fit the 1st stage EMG linear regression equation by setting 'doRecomputeBetas = true' and then run main_reproducePaper.m.
-     - It starts from the shipped file with bad muscles already removed
+     - It starts from the published file with bad muscles already removed
        (`biasedData/groupAdaptData_RmdBadMs_threeSD_basedOnNorm.mat`).
        Identifying the bad muscles (Step5_1) needs the raw group files, which
        are available on request.
@@ -112,7 +112,7 @@ This repository contains:
      in the paper. Step6, Step11 and Step12 all read this one setting
      (`emgAnalysis.io.exploratoryRegParams()`), so they always agree. It is
      forced to `false` with `figureMode = 'paper'` or the `portable` layout,
-     because the shipped regbeta file does not contain these parameters.
+     because the published regbeta file does not contain these parameters.
      </details>
 
 
@@ -232,7 +232,7 @@ run; the third column runs only with `figureMode = 'all'`.
 | Script | Sections needed for the paper (element) | Runs only with `figureMode = 'all'` |
 |---|---|---|
 | `table1_demographics.m` (repo root) | whole file (Table 1) | – |
-| `Step6_createRegBetaAndPlotTimecourse` (only with `doRecomputeBetas`) | "Step0", "Step0.1", "Step1" (writes the regbeta file used by every element below) | "Step 1.3" time courses, "Step2" VIF figures, "Step 3" R² time courses, "Step 4" fit examples (quality control; they need conditions the Level 1 file does not keep) |
+| `Step6_createRegBetaAndPlotTimecourse` (only with `doRecomputeBetas`) | "Step0", "Step0.1", "Step1" (writes the regbeta file used by every element below) | "Step 1.3" time courses, "Step2" VIF figures, "Step 3" R² time courses, "Step 4" fit examples (quality control; they contain additional conditions that are not relevant for this paper) |
 | `Step8_2_createRegExample` | "Plot example with the raw … data (Figure 1b, right side)", "First do AUC06Pre fMG …", "save the figure" (Fig 1b) | "Get example of the regression fitting" (group-level fit examples; loads the regbeta file) |
 | `Step16_exploratory_compRegressorsBtwGroups` | "Step0", "Step1", "Step 1.2. Plot checkerboards with tests" (Fig 1c) | "Step2" (contextual vs baseline), "Step3" (are the Ys different) |
 | `Step9_createRegNormAdaTimecourse` | "Step1" (Fig S8) and "Step2", "Step2.2" (Figs 2a, 3a): the time-course-only figures `TimeCourse_Set*` | the per-muscle early-vs-late summary figures with statistics (`plotMuscleAdaptationSummary`), in "Step1" and "Step2.2" |
@@ -247,7 +247,7 @@ They are written in the analysis tree (paths under `<outputRoot>/NormByTMFast/`)
 
 | Script | Output | What it shows |
 |---|---|---|
-| `Step6_createRegBetaAndPlotTimecourse` | `RmBiasTMBase/regbeta/<outcome>/timecourse/`, VIF and R² figures, `RmBiasTMBase/fitExample/` (AUC02) | Quality control of the stage 1 fit. Needs the full group file (by request, Level 0), not the shipped Level 1 file |
+| `Step6_createRegBetaAndPlotTimecourse` | `RmBiasTMBase/regbeta/<outcome>/timecourse/`, VIF and R² figures, `RmBiasTMBase/fitExample/` (AUC02) | Quality control of the stage 1 fit. Needs the full group file which contains additional conditions that are not relevant for this paper and can be available by request|
 | `Step8_2_createRegExample` | `RmBiasTMBase/fitExample/` (group-level panels, with and without heatmaps; `fitExample_AUC06Post*`) | Regression fit examples for whole groups and more muscles, from the regbeta file; the AUC06 example for the Post session |
 | `Step9_createRegNormAdaTimecourse` | `RmBiasTMBase/{regbeta/react_context_lowvif,emgnorm/timecourse_adaptOnly}/early142vsLast40TimeCourse_Adapt_wtStatsStrides_6_30/<muscle>.*`, `Data/*_pvalues.mat` | Per muscle: time course plus early-vs-late box plots with within- and between-group tests |
 | `Step16_exploratory_compRegressorsBtwGroups` | `RmBiasTMBase/traceOverTime/regressionTerms/contextVsBaseWithinGrpStats/` | Checkerboards: is the contextual regressor different from baseline (0), per group |
@@ -324,6 +324,17 @@ Rscript +emgAnalysis/RCode/Step14_logR2wayMixedAnovaOutput.r --pass=outlier
 R² is only used descriptively, to show fit quality per group and session.
 
 In RStudio, run a pass with `rPass <- "main"; source("…/Step14_logR2wayMixedAnovaOutput.r")`.
+
+**Expected differences from the published `ROutput/`.** The published R output was
+made on macOS with parallel processing (7 cores). On Windows R runs serially,
+and parallel and serial runs draw different random numbers even with the same
+seed. Re-running R in another environment (Windows vs macOS, or a different
+number of cores) can therefore give slightly different bootstrap CIs and
+permutation p-values, because both depend on random resampling. The observed
+model estimates, effect sizes and Satterthwaite p-values do not depend on
+random numbers and match the published files (to ~1e-8 relative precision).
+With 5,000 iterations the bootstrap and permutation results differ only by
+Monte Carlo noise, and the overall conclusions are expected remain the same.
 
 ---
 
